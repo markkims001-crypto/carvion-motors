@@ -23,6 +23,12 @@ class Config:
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
+    # Validate pooled connections before use; Neon may close idle connections.
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        "pool_pre_ping": True,
+        "pool_recycle": 240,
+    }
+
     UPLOAD_FOLDER = os.path.join(
         BASE_DIR,
         "static",

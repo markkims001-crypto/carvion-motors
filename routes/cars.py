@@ -1199,6 +1199,7 @@ def edit_car(car_id):
 
         # Validate all values before mutating the model.
         try:
+            registration_number = request.form.get("registration_number", car.registration_number).strip().upper()
             brand = request.form.get("brand", car.brand).strip()
             model = request.form.get("model", car.model).strip()
             year = int(request.form.get("year", str(car.year)))
@@ -1219,6 +1220,10 @@ def edit_car(car_id):
             return render_template("edit_car.html", car=car), 400
 
         errors = []
+        if not registration_number or len(registration_number) > 20:
+            errors.append("Registration number is required and must be 20 characters or fewer.")
+        elif Car.query.filter(Car.registration_number == registration_number, Car.id != car.id).first():
+            errors.append("This registration number is already used by another vehicle.")
         if not brand or len(brand) > 50:
             errors.append("Brand is required and must be 50 characters or fewer.")
         if not model or len(model) > 50:
@@ -1251,6 +1256,7 @@ def edit_car(car_id):
             return render_template("edit_car.html", car=car), 400
 
         try:
+            car.registration_number = registration_number
             car.brand = brand
             car.model = model
             car.year = year

@@ -29,6 +29,11 @@ enctype="multipart/form-data">
 
 <div class="row g-3">
 
+<div class="col-12">
+<label for="registration_number">Registration Number (Number Plate)</label>
+<input class="form-control" id="registration_number" name="registration_number" type="text" value="{{ request.form.get('registration_number', car.registration_number) }}" maxlength="20" required style="text-transform:uppercase">
+</div>
+
 
 
 <div class="col-md-6">

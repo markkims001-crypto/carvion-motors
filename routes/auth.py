@@ -115,9 +115,19 @@ def hash_reset_token(token):
 
 
 def password_meets_requirements(password):
-    """Require a longer password with mixed character types."""
+    """Validate passwords used by password-reset flows."""
     return (
         len(password) >= 10
+        and any(character.islower() for character in password)
+        and any(character.isupper() for character in password)
+        and any(character.isdigit() for character in password)
+    )
+
+
+def registration_password_meets_requirements(password):
+    """Require 8+ characters with uppercase, lowercase, and a number."""
+    return (
+        len(password) >= 8
         and any(character.islower() for character in password)
         and any(character.isupper() for character in password)
         and any(character.isdigit() for character in password)
@@ -780,9 +790,9 @@ def register():
                 "danger",
             )
 
-        elif not password_meets_requirements(password):
+        elif not registration_password_meets_requirements(password):
             flash(
-                "Use at least 10 characters, including uppercase, lowercase, and a number.",
+                "Use at least 8 characters, including uppercase, lowercase, and a number.",
                 "danger",
             )
 

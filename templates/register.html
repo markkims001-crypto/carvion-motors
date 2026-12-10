@@ -339,7 +339,7 @@
                 const passed = rule.test(password.value);
                 rule.element.classList.toggle("text-success", passed);
                 rule.element.classList.toggle("text-muted", !passed);
-                rule.element.textContent = (passed ? "✓ " : "○ ") + rule.element.textContent.replace(/^[✓○]\\s*/, "");
+                rule.element.textContent = (passed ? "✓ " : "○ ") + rule.element.textContent.replace(/^[✓○]\s*/, "");
             });
         }
 

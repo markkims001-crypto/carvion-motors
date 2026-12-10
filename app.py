@@ -1,4 +1,4 @@
-from flask import Flask, render_template, redirect, url_for, request, flash, send_from_directory
+from flask import Flask, render_template, redirect, url_for, request, flash, send_from_directory, Response
 from flask_login import login_required, current_user
 from flask_migrate import Migrate
 from flask_wtf.csrf import CSRFProtect
@@ -165,6 +165,48 @@ def create_app():
     app.register_blueprint(buyer_alerts)
     app.register_blueprint(reviews)
 
+    @app.get("/sitemap.xml")
+    def sitemap_xml():
+        """List only public, indexable Carvion pages and approved vehicle listings."""
+        from xml.etree.ElementTree import Element, SubElement, tostring
+
+        root = Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+        site_root = "https://carvionmotors.co.ke"
+
+        def add_url(path, lastmod=None, changefreq=None, priority=None):
+            item = SubElement(root, "url")
+            SubElement(item, "loc").text = site_root + path
+            if lastmod:
+                SubElement(item, "lastmod").text = lastmod.strftime("%Y-%m-%d")
+            if changefreq:
+                SubElement(item, "changefreq").text = changefreq
+            if priority:
+                SubElement(item, "priority").text = priority
+
+        add_url("/", changefreq="daily", priority="1.0")
+        for path, freq, priority in (
+            ("/cars", "daily", "0.9"),
+            ("/about", "monthly", "0.5"),
+            ("/contact", "monthly", "0.5"),
+            ("/privacy", "yearly", "0.2"),
+            ("/terms", "yearly", "0.2"),
+            ("/reviews", "weekly", "0.5"),
+        ):
+            add_url(path, changefreq=freq, priority=priority)
+
+        public_cars = (
+            Car.query
+            .filter_by(status="Approved")
+            .order_by(Car.created_at.desc())
+            .all()
+        )
+        for car in public_cars:
+            lastmod = getattr(car, "updated_at", None) or getattr(car, "created_at", None)
+            add_url(url_for("cars.car_details", car_id=car.id), lastmod=lastmod, changefreq="weekly", priority="0.8")
+
+        xml = tostring(root, encoding="utf-8", xml_declaration=True)
+        return Response(xml, status=200, mimetype="application/xml")
+
     @app.get("/robots.txt")
     def robots_txt():
         """Provide crawler guidance without exposing private account pages."""
@@ -177,7 +219,11 @@ def create_app():
             "Disallow: /notifications\\n"
             "Disallow: /chat/\\n"
             "Disallow: /login\\n"
-            "Disallow: /register\\n",
+            "Disallow: /register\\n"
+            "Disallow: /buyer\\n"
+            "Disallow: /seller_inquiries\\n"
+            "Disallow: /buyer_inquiries\\n"
+            "Sitemap: https://carvionmotors.co.ke/sitemap.xml\\n",
             200,
             {"Content-Type": "text/plain; charset=utf-8"},
         )

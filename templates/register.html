@@ -248,20 +248,30 @@
                     Password
                 </label>
 
-                <input
-                    type="password"
-                    id="password"
-                    name="password"
-                    class="form-control"
-                    placeholder="Create a password"
-                    autocomplete="new-password"
-                    minlength="10"
-                    required
-                >
-
-                <div class="account-type-help">
-                    Use at least 10 characters, including an uppercase letter, a lowercase letter, and a number.
+                <div class="input-group">
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        class="form-control"
+                        placeholder="Create a password"
+                        autocomplete="new-password"
+                        minlength="8"
+                        aria-describedby="passwordRequirements"
+                        required
+                    >
+                    <button class="btn btn-outline-secondary" type="button" id="togglePassword" aria-label="Show password" aria-pressed="false">Show</button>
                 </div>
+
+                <div class="account-type-help mb-2" id="passwordRequirements">
+                    Your password must have:
+                </div>
+                <ul class="list-unstyled small mb-0" id="passwordChecklist" aria-live="polite">
+                    <li id="ruleLength" class="text-muted">○ At least 8 characters</li>
+                    <li id="ruleUpper" class="text-muted">○ At least one uppercase letter (A–Z)</li>
+                    <li id="ruleLower" class="text-muted">○ At least one lowercase letter (a–z)</li>
+                    <li id="ruleNumber" class="text-muted">○ At least one number (0–9)</li>
+                </ul>
             </div>
 
             <!-- Confirm password -->
@@ -277,7 +287,7 @@
                     class="form-control"
                     placeholder="Enter your password again"
                     autocomplete="new-password"
-                    minlength="10"
+                    minlength="8"
                     required
                 >
 
@@ -315,6 +325,31 @@
         const password = document.getElementById("password");
         const confirmPassword = document.getElementById("confirm_password");
         const passwordError = document.getElementById("passwordError");
+        const togglePassword = document.getElementById("togglePassword");
+
+        const passwordRules = [
+            { element: document.getElementById("ruleLength"), test: value => value.length >= 8 },
+            { element: document.getElementById("ruleUpper"), test: value => /[A-Z]/.test(value) },
+            { element: document.getElementById("ruleLower"), test: value => /[a-z]/.test(value) },
+            { element: document.getElementById("ruleNumber"), test: value => /[0-9]/.test(value) }
+        ];
+
+        function updatePasswordChecklist() {
+            passwordRules.forEach(function (rule) {
+                const passed = rule.test(password.value);
+                rule.element.classList.toggle("text-success", passed);
+                rule.element.classList.toggle("text-muted", !passed);
+                rule.element.textContent = (passed ? "✓ " : "○ ") + rule.element.textContent.replace(/^[✓○]\\s*/, "");
+            });
+        }
+
+        togglePassword.addEventListener("click", function () {
+            const showing = password.type === "text";
+            password.type = showing ? "password" : "text";
+            togglePassword.textContent = showing ? "Show" : "Hide";
+            togglePassword.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+            togglePassword.setAttribute("aria-pressed", String(!showing));
+        });
 
         function updateRoleHelp() {
             if (roleSelect.value === "dealership") {
@@ -345,8 +380,12 @@
             return !mismatch;
         }
 
-        password.addEventListener("input", checkPasswords);
+        password.addEventListener("input", function () {
+            updatePasswordChecklist();
+            checkPasswords();
+        });
         confirmPassword.addEventListener("input", checkPasswords);
+        updatePasswordChecklist();
 
         form.addEventListener("submit", function (event) {
             if (!checkPasswords()) {

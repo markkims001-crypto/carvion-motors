@@ -211,19 +211,19 @@ def create_app():
     def robots_txt():
         """Provide crawler guidance without exposing private account pages."""
         return (
-            "User-agent: *\\n"
-            "Disallow: /admin/\\n"
-            "Disallow: /seller/\\n"
-            "Disallow: /dashboard\\n"
-            "Disallow: /profile\\n"
-            "Disallow: /notifications\\n"
-            "Disallow: /chat/\\n"
-            "Disallow: /login\\n"
-            "Disallow: /register\\n"
-            "Disallow: /buyer\\n"
-            "Disallow: /seller_inquiries\\n"
-            "Disallow: /buyer_inquiries\\n"
-            "Sitemap: https://carvionmotors.co.ke/sitemap.xml\\n",
+            "User-agent: *\n"
+            "Disallow: /admin/\n"
+            "Disallow: /seller/\n"
+            "Disallow: /dashboard\n"
+            "Disallow: /profile\n"
+            "Disallow: /notifications\n"
+            "Disallow: /chat/\n"
+            "Disallow: /login\n"
+            "Disallow: /register\n"
+            "Disallow: /buyer\n"
+            "Disallow: /seller_inquiries\n"
+            "Disallow: /buyer_inquiries\n"
+            "Sitemap: https://carvionmotors.co.ke/sitemap.xml\n",
             200,
             {"Content-Type": "text/plain; charset=utf-8"},
         )

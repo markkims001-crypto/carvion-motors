@@ -16,6 +16,7 @@ from models import (
     Message,
     Notification,
     PasswordResetCode,
+    WebsiteReview,
 )
 
 # Register hire/lease tables before db.create_all() runs.
@@ -151,6 +152,7 @@ def create_app():
     from routes.dealers import dealers
     from routes.managed_sellers import managed
     from routes.buyer_alerts import buyer_alerts
+    from routes.reviews import reviews
 
     app.register_blueprint(auth)
     app.register_blueprint(cars)
@@ -161,6 +163,7 @@ def create_app():
     app.register_blueprint(dealers)
     app.register_blueprint(managed)
     app.register_blueprint(buyer_alerts)
+    app.register_blueprint(reviews)
 
     @app.get("/robots.txt")
     def robots_txt():
@@ -405,7 +408,26 @@ def create_app():
             .limit(6)
             .all()
         )
-        return render_template("index.html", cars=cars)
+        review_count = WebsiteReview.query.filter_by(status="Approved").count()
+        review_average = (
+            db.session.query(db.func.avg(WebsiteReview.rating))
+            .filter(WebsiteReview.status == "Approved")
+            .scalar()
+        )
+        recent_reviews = (
+            WebsiteReview.query
+            .filter_by(status="Approved")
+            .order_by(WebsiteReview.created_at.desc())
+            .limit(3)
+            .all()
+        )
+        return render_template(
+            "index.html",
+            cars=cars,
+            review_count=review_count,
+            review_average=review_average,
+            recent_reviews=recent_reviews,
+        )
 
     @app.route("/dashboard")
     @login_required

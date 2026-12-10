@@ -1046,3 +1046,22 @@ class Report(db.Model):
         "User",
         backref=db.backref("submitted_reports", lazy=True)
     )
+
+
+# CARVION WEBSITE REVIEW MODEL
+class WebsiteReview(db.Model):
+    __tablename__ = "website_reviews"
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    rating = db.Column(db.Integer, nullable=False)
+    comment = db.Column(db.Text, nullable=False)
+    status = db.Column(db.String(20), nullable=False, default="Pending", server_default="Pending", index=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    reviewed_at = db.Column(db.DateTime, nullable=True)
+    admin_notes = db.Column(db.Text, nullable=True)
+    user = db.relationship("User", backref=db.backref("website_reviews", cascade="all, delete-orphan"))
+    __table_args__ = (
+        db.UniqueConstraint("user_id", name="uq_website_reviews_user_id"),
+        db.CheckConstraint("rating >= 1 AND rating <= 5", name="ck_website_reviews_rating"),
+        db.CheckConstraint("status IN ('Pending', 'Approved', 'Rejected')", name="ck_website_reviews_status"),
+    )

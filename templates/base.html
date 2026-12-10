@@ -10,7 +10,7 @@
     <meta property="og:type" content="website">
     <meta property="og:title" content="{% block og_title %}{{ self.title() }}{% endblock %}">
     <meta property="og:description" content="Find quality used cars in Kenya. Browse listings and connect with sellers and dealerships on Carvion Motors.">
-    <meta property="og:url" content="{{ request.url_root.rstrip('/') }}{{ request.path }}">
+    <meta property="og:url" content="https://carvionmotors.co.ke{{ request.path }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{% block title %}Carvion Motors{% endblock %}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Review Moderation | Carvion Motors{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div><h1 class="mb-1">Website reviews</h1><p class="mb-0">Approve genuine feedback or reject content that violates the review guidelines.</p></div>
+        <a class="btn btn-outline-dark" href="{{ url_for('admin.dashboard') }}">Admin dashboard</a>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        {% for label in ["Pending", "Approved", "Rejected", "All"] %}
+        <a class="btn {% if selected_status == label %}btn-warning{% else %}btn-outline-secondary{% endif %}" href="{{ url_for('reviews.moderation', status=label) }}">
+            {{ label }}{% if label in counts %} ({{ counts[label] }}){% endif %}
+        </a>
+        {% endfor %}
+    </div>
+    {% for review in reviews %}
+    <article class="card mb-3">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+                <div><strong>{{ review.user.name }}</strong><div class="small text-muted">{{ review.user.email }} · {{ review.created_at.strftime("%d %b %Y, %H:%M") if review.created_at else "" }}</div></div>
+                <span class="badge text-bg-{% if review.status == 'Approved' %}success{% elif review.status == 'Rejected' %}danger{% else %}warning{% endif %}">{{ review.status }}</span>
+            </div>
+            <div class="my-2" style="color:#d49b00;letter-spacing:2px">{{ "★" * review.rating }}{{ "☆" * (5-review.rating) }}</div>
+            <p style="white-space:pre-line">{{ review.comment }}</p>
+            {% if review.admin_notes %}<p class="small text-muted mb-2">Previous moderation note: {{ review.admin_notes }}</p>{% endif %}
+            <form method="POST" action="{{ url_for('reviews.moderate', review_id=review.id, status=selected_status) }}" class="d-flex flex-wrap align-items-center gap-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input class="form-control flex-grow-1" style="max-width:420px" name="admin_notes" maxlength="1000" placeholder="Optional internal moderation note">
+                <button class="btn btn-success" name="action" value="approve" type="submit">Approve</button>
+                <button class="btn btn-outline-danger" name="action" value="reject" type="submit">Reject</button>
+            </form>
+        </div>
+    </article>
+    {% else %}
+    <div class="card"><div class="card-body text-center p-5">No reviews in this category.</div></div>
+    {% endfor %}
+</div>
+{% endblock %}

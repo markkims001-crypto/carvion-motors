@@ -19,12 +19,16 @@ from flask import (
     redirect,
     url_for,
     flash,
-    current_app
+    current_app,
+    session,
 )
 
 from flask_login import login_required, current_user
 
 from extensions import db
+from analytics_models import ListingView
+from sqlalchemy.exc import IntegrityError
+from datetime import date
 from seller_profile_models import SellerProfile
 
 from models import (
@@ -366,6 +370,32 @@ def car_details(car_id):
             return redirect(
                 url_for("cars.all_cars")
             )
+
+    # Count one genuine listing view per browser, per vehicle, per day.
+    # Exclude the listing owner and administrators from the public view metric.
+    if (
+        car.status == "Approved"
+        and not (
+            current_user.is_authenticated
+            and (
+                current_user.id == car.seller_id
+                or (current_user.role or "").lower() == "admin"
+            )
+        )
+    ):
+        visitor_key = session.get("carvion_analytics_visitor")
+        if not visitor_key:
+            visitor_key = uuid.uuid4().hex
+            session["carvion_analytics_visitor"] = visitor_key
+        db.session.add(ListingView(
+            car_id=car.id,
+            visitor_key=visitor_key,
+            view_date=date.today(),
+        ))
+        try:
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
 
     is_favorite = False
     is_compare = False

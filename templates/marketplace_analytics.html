@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Marketplace Analytics | Carvion Motors{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h1 class="mb-1">Marketplace Analytics</h1>
+      <p class="text-muted mb-0">{% if is_admin %}Understand activity across Carvion Motors.{% else %}Track how buyers interact with your vehicle listings.{% endif %}</p>
+    </div>
+    {% if is_admin %}<span class="badge text-bg-dark p-2">Admin overview</span>{% else %}<span class="badge text-bg-secondary p-2">Your listings</span>{% endif %}
+  </div>
+
+  <div class="row g-3 mb-4">
+    {% for label, value in [("Active vehicles", active_count), ("Listing views", total_views), ("Enquiries", total_inquiries), ("Confirmed sales", sold_count)] %}
+    <div class="col-6 col-lg-3">
+      <div class="card h-100"><div class="card-body">
+        <div class="small text-muted">{{ label }}</div>
+        <div class="display-6 fw-bold">{{ "{:,}".format(value) }}</div>
+      </div></div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header bg-white"><h5 class="mb-0">Vehicle performance</h5></div>
+    <div class="card-body">
+      {% if rows %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Vehicle</th><th>Status</th><th>Views</th><th>Enquiries</th><th>View-to-enquiry</th><th>Action</th></tr></thead>
+          <tbody>
+          {% for row in rows %}
+            <tr>
+              <td><strong>{{ row.car.year }} {{ row.car.brand }} {{ row.car.model }}</strong><br><small class="text-muted">{{ row.car.registration_number }}</small></td>
+              <td><span class="badge {% if row.car.status == 'Approved' %}text-bg-success{% elif row.car.status == 'Sold' %}text-bg-dark{% else %}text-bg-secondary{% endif %}">{{ row.car.status }}</span></td>
+              <td>{{ "{:,}".format(row.views) }}</td>
+              <td>{{ "{:,}".format(row.inquiries) }}</td>
+              <td>{{ "%.1f"|format((row.inquiries / row.views * 100) if row.views else 0) }}%</td>
+              <td>
+                {% if row.car.status == "Approved" %}
+                <form method="POST" action="{{ url_for('analytics.mark_sold', car_id=row.car.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-sm btn-outline-dark" type="submit" onclick="return confirm('Mark this vehicle as sold? It will be removed from active listings.');">Mark sold</button>
+                </form>
+                {% elif row.car.status == "Sold" %}<span class="text-muted small">Sale recorded</span>{% else %}<span class="text-muted small">—</span>{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}<p class="text-muted mb-0">No vehicle listings to analyse yet.</p>{% endif %}
+    </div>
+  </div>
+
+  {% if is_admin %}
+  <div class="card">
+    <div class="card-header bg-white"><h5 class="mb-0">Seller enquiry response</h5></div>
+    <div class="card-body">
+      <p class="small text-muted">A response is counted when an enquiry reaches Replied or Resolved status. This measures recorded enquiry handling, not WhatsApp or phone conversations outside Carvion.</p>
+      {% if seller_response %}
+      <div class="table-responsive"><table class="table align-middle mb-0">
+        <thead><tr><th>Seller</th><th>Enquiries</th><th>Replied / resolved</th><th>Response rate</th></tr></thead>
+        <tbody>{% for seller in seller_response %}
+          <tr><td>{{ seller.name }}</td><td>{{ seller.total }}</td><td>{{ seller.replied }}</td><td>{{ seller.rate }}%</td></tr>
+        {% endfor %}</tbody>
+      </table></div>
+      {% else %}<p class="text-muted mb-0">Seller response data will appear as enquiries are received.</p>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+  <p class="small text-muted mt-3">Views count one browser per vehicle per day. Seller/admin views are excluded. Enquiries use Carvion's recorded enquiry system. A vehicle is counted as sold only after its seller or an administrator marks it sold. Existing activity before analytics is introduced cannot be reconstructed.</p>
+</div>
+{% endblock %}

@@ -1,10 +1,9 @@
-from datetime import date, timedelta
 from sqlalchemy import func
 from flask import Blueprint, abort, flash, redirect, render_template, url_for
 from flask_login import current_user, login_required
 
 from extensions import db
-from models import Car, Inquiry
+from models import Car, Inquiry, User
 from analytics_models import ListingView
 
 analytics = Blueprint("analytics", __name__, url_prefix="/analytics")
@@ -52,7 +51,7 @@ def dashboard():
     seller_response = []
     if is_admin and seller_ids:
         for seller_id in seller_ids:
-            seller = db.session.get(__import__("models").User, seller_id)
+            seller = db.session.get(User, seller_id)
             if not seller:
                 continue
             total = Inquiry.query.filter_by(seller_id=seller_id).count()

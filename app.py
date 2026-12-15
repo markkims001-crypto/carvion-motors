@@ -1,5 +1,6 @@
 from flask import Flask, render_template, redirect, url_for, request, flash, send_from_directory, Response
 from flask_login import login_required, current_user
+from analytics_models import ListingView  # noqa: F401 - register analytics table
 from flask_migrate import Migrate
 from flask_wtf.csrf import CSRFProtect
 from werkzeug.security import generate_password_hash
@@ -153,6 +154,7 @@ def create_app():
     from routes.managed_sellers import managed
     from routes.buyer_alerts import buyer_alerts
     from routes.reviews import reviews
+    from routes.analytics import analytics
 
     app.register_blueprint(auth)
     app.register_blueprint(cars)
@@ -164,6 +166,7 @@ def create_app():
     app.register_blueprint(managed)
     app.register_blueprint(buyer_alerts)
     app.register_blueprint(reviews)
+    app.register_blueprint(analytics)
 
     @app.get("/sitemap.xml")
     def sitemap_xml():

@@ -545,7 +545,7 @@ def download_car_photos(car_id):
                 details.extend(["", "Description:", car.description])
             bundle.writestr(
                 f"{base_name}_vehicle_details.txt",
-                "\\n".join(details),
+                "\n".join(details),
             )
     except Exception:
         current_app.logger.exception(

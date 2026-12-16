@@ -1,6 +1,13 @@
 # routes/admin.py
 
 from functools import wraps
+import io
+import mimetypes
+import re
+import zipfile
+from urllib.parse import urlparse
+
+import requests
 
 from flask import (
     Blueprint,
@@ -10,6 +17,8 @@ from flask import (
     request,
     flash,
     current_app,
+    send_file,
+    abort,
 )
 
 from sqlalchemy import or_
@@ -407,6 +416,150 @@ def car_details(car_id):
         car=car
     )
 
+
+
+# ============================================================
+# ADMIN SOCIAL MEDIA PHOTO DOWNLOADS
+# ============================================================
+
+def _safe_vehicle_filename(car):
+    label = f"{car.brand}_{car.model}_{car.year or ''}"
+    return re.sub(r"[^A-Za-z0-9_-]+", "_", label).strip("_") or f"vehicle_{car.id}"
+
+
+def _get_cloudinary_image_bytes(image):
+    """Fetch a stored Cloudinary image safely for an admin download."""
+    parsed = urlparse(image.filename or "")
+    if parsed.scheme != "https" or parsed.hostname != "res.cloudinary.com":
+        raise ValueError("This image is not hosted on the approved image service.")
+
+    response = requests.get(
+        image.filename,
+        stream=True,
+        timeout=(5, 30),
+        allow_redirects=False,
+    )
+    response.raise_for_status()
+
+    content_type = response.headers.get("Content-Type", "").split(";", 1)[0].lower()
+    if not content_type.startswith("image/"):
+        response.close()
+        raise ValueError("The stored file is not an image.")
+
+    max_image_bytes = 20 * 1024 * 1024
+    declared_size = response.headers.get("Content-Length")
+    if declared_size and int(declared_size) > max_image_bytes:
+        response.close()
+        raise ValueError("The image is larger than the allowed download size.")
+
+    data = bytearray()
+    try:
+        for chunk in response.iter_content(chunk_size=64 * 1024):
+            if not chunk:
+                continue
+            data.extend(chunk)
+            if len(data) > max_image_bytes:
+                raise ValueError("The image is larger than the allowed download size.")
+    finally:
+        response.close()
+
+    extension = mimetypes.guess_extension(content_type) or ".jpg"
+    if extension == ".jpe":
+        extension = ".jpg"
+    return bytes(data), extension
+
+
+@admin.route("/car/<int:car_id>/download-photo/<int:image_id>")
+@admin_required
+def download_car_photo(car_id, image_id):
+    car = db.get_or_404(Car, car_id)
+    image = next((item for item in car.images if item.id == image_id), None)
+    if image is None:
+        abort(404)
+
+    try:
+        image_data, extension = _get_cloudinary_image_bytes(image)
+    except Exception:
+        current_app.logger.exception(
+            "Admin photo download failed for car=%s image=%s", car_id, image_id
+        )
+        abort(502)
+
+    filename = f"{_safe_vehicle_filename(car)}_{image.sort_order + 1:02d}{extension}"
+    return send_file(
+        io.BytesIO(image_data),
+        mimetype="application/octet-stream",
+        as_attachment=True,
+        download_name=filename,
+    )
+
+
+@admin.route("/car/<int:car_id>/download-photos")
+@admin_required
+def download_car_photos(car_id):
+    car = db.get_or_404(Car, car_id)
+    images = list(car.images)
+
+    mode = request.args.get("mode", "selected")
+    selected_ids = request.args.getlist("image_ids")
+
+    if mode == "selected":
+        try:
+            selected = {int(value) for value in selected_ids}
+        except (TypeError, ValueError):
+            flash("Select valid vehicle photos to download.", "warning")
+            return redirect(url_for("admin.car_details", car_id=car.id))
+        images = [image for image in images if image.id in selected]
+    elif mode != "all":
+        abort(400)
+
+    if not images:
+        flash("There are no selected photos to download.", "warning")
+        return redirect(url_for("admin.car_details", car_id=car.id))
+
+    archive = io.BytesIO()
+    base_name = _safe_vehicle_filename(car)
+    total_bytes = 0
+    try:
+        with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
+            for index, image in enumerate(images, start=1):
+                image_data, extension = _get_cloudinary_image_bytes(image)
+                total_bytes += len(image_data)
+                if total_bytes > 100 * 1024 * 1024:
+                    raise ValueError("The selected photos exceed the 100 MB download limit.")
+                bundle.writestr(f"{base_name}_{index:02d}{extension}", image_data)
+
+            details = [
+                f"Vehicle: {car.brand} {car.model}",
+                f"Year: {car.year or 'Not provided'}",
+                f"Price: KSh {car.price:,.0f}" if car.price is not None else "Price: Not provided",
+                f"Location: {car.location or 'Not provided'}",
+                f"Registration: {car.registration_number or 'Not provided'}",
+                f"Mileage: {car.mileage:,} km" if car.mileage is not None else "Mileage: Not provided",
+                f"Fuel: {car.fuel or 'Not provided'}",
+                f"Transmission: {car.transmission or 'Not provided'}",
+                f"Engine: {car.engine or 'Not provided'}",
+                f"Colour: {car.color or 'Not provided'}",
+            ]
+            if car.description:
+                details.extend(["", "Description:", car.description])
+            bundle.writestr(
+                f"{base_name}_vehicle_details.txt",
+                "\n".join(details),
+            )
+    except Exception:
+        current_app.logger.exception(
+            "Admin photo archive download failed for car=%s", car_id
+        )
+        abort(502)
+
+    archive.seek(0)
+    return send_file(
+        archive,
+        mimetype="application/zip",
+        as_attachment=True,
+        download_name=f"{base_name}_photos.zip",
+    )
 
 
 # ==========================================

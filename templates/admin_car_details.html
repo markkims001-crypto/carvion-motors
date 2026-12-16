@@ -51,15 +51,28 @@
             </h4>
 
             {% if car.images %}
-                <span class="badge bg-primary">
-                    {{ car.images|length }} Photos
-                </span>
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <span class="badge bg-primary">{{ car.images|length }} Photos</span>
+                    <a class="btn btn-sm btn-outline-primary"
+                       href="{{ url_for('admin.download_car_photos', car_id=car.id, mode='all') }}">
+                        <i class="bi bi-file-zip me-1"></i> Download All Photos (ZIP)
+                    </a>
+                </div>
             {% endif %}
 
         </div>
 
 
         {% if car.images and car.images|length > 0 %}
+
+            <form method="GET"
+                  action="{{ url_for('admin.download_car_photos', car_id=car.id) }}">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <small class="text-muted">Select the photos you want to use in social media adverts.</small>
+                    <button type="submit" name="mode" value="selected" class="btn btn-primary btn-sm">
+                        <i class="bi bi-download me-1"></i> Download Selected Photos (ZIP)
+                    </button>
+                </div>
 
             <div class="row g-3">
 
@@ -83,8 +96,15 @@
                                 loading="lazy"
                             >
 
-                            <div class="small text-muted mt-1 text-center">
-                                Photo {{ loop.index }}
+                            <div class="d-flex justify-content-between align-items-center mt-2 gap-2">
+                                <label class="small text-muted mb-0">
+                                    <input type="checkbox" name="image_ids" value="{{ image.id }}" class="form-check-input me-1">
+                                    Select photo {{ loop.index }}
+                                </label>
+                                <a class="btn btn-sm btn-outline-secondary"
+                                   href="{{ url_for('admin.download_car_photo', car_id=car.id, image_id=image.id) }}">
+                                    <i class="bi bi-download"></i> Download
+                                </a>
                             </div>
 
                         </div>
@@ -148,6 +168,7 @@
                 {% endfor %}
 
             </div>
+            </form>
 
         {% else %}
 

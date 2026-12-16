@@ -1,10 +1,8 @@
 # routes/admin.py
 
 from functools import wraps
-import io
 import mimetypes
 import re
-import zipfile
 from urllib.parse import urlparse
 
 import requests
@@ -491,74 +489,6 @@ def download_car_photo(car_id, image_id):
         mimetype="application/octet-stream",
         as_attachment=True,
         download_name=filename,
-    )
-
-
-@admin.route("/car/<int:car_id>/download-photos")
-@admin_required
-def download_car_photos(car_id):
-    car = db.get_or_404(Car, car_id)
-    images = list(car.images)
-
-    mode = request.args.get("mode", "selected")
-    selected_ids = request.args.getlist("image_ids")
-
-    if mode == "selected":
-        try:
-            selected = {int(value) for value in selected_ids}
-        except (TypeError, ValueError):
-            flash("Select valid vehicle photos to download.", "warning")
-            return redirect(url_for("admin.car_details", car_id=car.id))
-        images = [image for image in images if image.id in selected]
-    elif mode != "all":
-        abort(400)
-
-    if not images:
-        flash("There are no selected photos to download.", "warning")
-        return redirect(url_for("admin.car_details", car_id=car.id))
-
-    archive = io.BytesIO()
-    base_name = _safe_vehicle_filename(car)
-    total_bytes = 0
-    try:
-        with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
-            for index, image in enumerate(images, start=1):
-                image_data, extension = _get_cloudinary_image_bytes(image)
-                total_bytes += len(image_data)
-                if total_bytes > 100 * 1024 * 1024:
-                    raise ValueError("The selected photos exceed the 100 MB download limit.")
-                bundle.writestr(f"{base_name}_{index:02d}{extension}", image_data)
-
-            details = [
-                f"Vehicle: {car.brand} {car.model}",
-                f"Year: {car.year or 'Not provided'}",
-                f"Price: KSh {car.price:,.0f}" if car.price is not None else "Price: Not provided",
-                f"Location: {car.location or 'Not provided'}",
-                f"Registration: {car.registration_number or 'Not provided'}",
-                f"Mileage: {car.mileage:,} km" if car.mileage is not None else "Mileage: Not provided",
-                f"Fuel: {car.fuel or 'Not provided'}",
-                f"Transmission: {car.transmission or 'Not provided'}",
-                f"Engine: {car.engine or 'Not provided'}",
-                f"Colour: {car.color or 'Not provided'}",
-            ]
-            if car.description:
-                details.extend(["", "Description:", car.description])
-            bundle.writestr(
-                f"{base_name}_vehicle_details.txt",
-                "\n".join(details),
-            )
-    except Exception:
-        current_app.logger.exception(
-            "Admin photo archive download failed for car=%s", car_id
-        )
-        abort(502)
-
-    archive.seek(0)
-    return send_file(
-        archive,
-        mimetype="application/zip",
-        as_attachment=True,
-        download_name=f"{base_name}_photos.zip",
     )
 
 

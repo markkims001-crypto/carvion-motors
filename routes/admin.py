@@ -528,6 +528,25 @@ def download_car_photos(car_id):
                 if total_bytes > 100 * 1024 * 1024:
                     raise ValueError("The selected photos exceed the 100 MB download limit.")
                 bundle.writestr(f"{base_name}_{index:02d}{extension}", image_data)
+
+            details = [
+                f"Vehicle: {car.brand} {car.model}",
+                f"Year: {car.year or 'Not provided'}",
+                f"Price: KSh {car.price:,.0f}" if car.price is not None else "Price: Not provided",
+                f"Location: {car.location or 'Not provided'}",
+                f"Registration: {car.registration_number or 'Not provided'}",
+                f"Mileage: {car.mileage:,} km" if car.mileage is not None else "Mileage: Not provided",
+                f"Fuel: {car.fuel or 'Not provided'}",
+                f"Transmission: {car.transmission or 'Not provided'}",
+                f"Engine: {car.engine or 'Not provided'}",
+                f"Colour: {car.color or 'Not provided'}",
+            ]
+            if car.description:
+                details.extend(["", "Description:", car.description])
+            bundle.writestr(
+                f"{base_name}_vehicle_details.txt",
+                "\\n".join(details),
+            )
     except Exception:
         current_app.logger.exception(
             "Admin photo archive download failed for car=%s", car_id

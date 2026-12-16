@@ -257,9 +257,9 @@
                                 Review
                             </a>
                             {% if car.images %}
-                            <a href="{{ url_for('admin.download_car_photos', car_id=car.id, mode='all') }}"
+                            <a href="{{ url_for('admin.car_details', car_id=car.id) }}"
                                class="btn btn-outline-success btn-sm mb-1">
-                                <i class="bi bi-download me-1"></i> Download Photos
+                                <i class="bi bi-images me-1"></i> View & Download Photos
                             </a>
                             {% endif %}
                             {% if not car.seller_profile or car.seller_profile.can_manage(current_user) %}

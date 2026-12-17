@@ -136,3 +136,28 @@ def mark_sold(car_id):
             "success",
         )
     return redirect(url_for("analytics.dashboard"))
+
+
+@analytics.route("/car/<int:car_id>/restore", methods=["POST"])
+@login_required
+def restore_listing(car_id):
+    car = db.get_or_404(Car, car_id)
+    role = (current_user.role or "").lower()
+    is_admin = role == "admin"
+    owns_car = car.seller_id == current_user.id
+    owns_claimed_profile = (
+        role == "seller"
+        and car.seller_profile is not None
+        and car.seller_profile.claimed_by_user_id == current_user.id
+    )
+
+    if not is_admin and not (role == "seller" and (owns_car or owns_claimed_profile)):
+        abort(403)
+
+    if car.status != "Sold":
+        flash("Only sold vehicles can be restored to active listings.", "warning")
+    else:
+        car.status = "Approved"
+        db.session.commit()
+        flash("Vehicle restored to active listings.", "success")
+    return redirect(url_for("analytics.dashboard"))

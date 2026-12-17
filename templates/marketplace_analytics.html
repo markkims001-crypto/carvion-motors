@@ -27,7 +27,7 @@
       {% if rows %}
       <div class="table-responsive">
         <table class="table table-hover align-middle">
-          <thead><tr><th>Vehicle</th><th>Status</th><th>Views</th><th>Enquiries</th><th>View-to-enquiry</th><th>Action</th></tr></thead>
+          <thead><tr><th>Vehicle</th><th>Status</th><th>Views</th><th>Enquiries</th><th>Enquiries per 100 views</th><th>Action</th></tr></thead>
           <tbody>
           {% for row in rows %}
             <tr>
@@ -69,6 +69,6 @@
     </div>
   </div>
   {% endif %}
-  <p class="small text-muted mt-3">Views count one browser per vehicle per day. Seller/admin views are excluded. Enquiries use Carvion's recorded enquiry system. A vehicle is counted as sold only after its seller or an administrator marks it sold. Existing activity before analytics is introduced cannot be reconstructed.</p>
+  <p class="small text-muted mt-3">Views count one browser per vehicle per Nairobi calendar day. Seller, admin and claimed profile-owner views are excluded. Enquiries are Carvion's recorded Inquiry entries; enquiries per 100 views is a ratio, not a count of unique buyers. Sold vehicles remain accessible by direct link with a SOLD label but are excluded from active search. Historical views cannot be reconstructed.</p>
 </div>
 {% endblock %}

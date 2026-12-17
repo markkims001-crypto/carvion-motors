@@ -4,6 +4,7 @@
 import os
 import uuid
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -28,7 +29,6 @@ from flask_login import login_required, current_user
 from extensions import db
 from analytics_models import ListingView
 from sqlalchemy.exc import IntegrityError
-from datetime import date
 from seller_profile_models import SellerProfile
 
 from models import (
@@ -371,8 +371,13 @@ def car_details(car_id):
                 url_for("cars.all_cars")
             )
 
-    # Count one genuine listing view per browser, per vehicle, per day.
-    # Exclude the listing owner and administrators from the public view metric.
+    # Count one genuine listing view per browser, per vehicle, per Nairobi day.
+    # Exclude admins, the listing owner, and the claimed owner of managed listings.
+    claimed_profile_owner = (
+        car.seller_profile is not None
+        and current_user.is_authenticated
+        and car.seller_profile.claimed_by_user_id == current_user.id
+    )
     if (
         car.status == "Approved"
         and not (
@@ -380,6 +385,7 @@ def car_details(car_id):
             and (
                 current_user.id == car.seller_id
                 or (current_user.role or "").lower() == "admin"
+                or claimed_profile_owner
             )
         )
     ):
@@ -390,7 +396,7 @@ def car_details(car_id):
         db.session.add(ListingView(
             car_id=car.id,
             visitor_key=visitor_key,
-            view_date=date.today(),
+            view_date=datetime.now(ZoneInfo("Africa/Nairobi")).date(),
         ))
         try:
             db.session.commit()

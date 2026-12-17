@@ -219,3 +219,49 @@ def test_buyer_cannot_mark_another_sellers_vehicle_sold():
 
     with app.app_context():
         assert db.session.get(Car, car_id).status == "Approved"
+
+
+
+def test_seller_can_restore_sold_vehicle_to_active_listings():
+    app = make_app()
+    with app.app_context():
+        seller = make_user("Restore Listing Seller", "restore-listing-seller@example.test", "seller")
+        db.session.add(seller)
+        db.session.flush()
+        car = make_car("ANALYTICS-RESTORE-1", seller.id, brand="RestoredBrand", status="Sold")
+        db.session.add(car)
+        db.session.commit()
+        seller_id, car_id = seller.id, car.id
+
+    with app.test_client() as client:
+        login(client, seller_id)
+        response = client.post(f"/analytics/car/{car_id}/restore")
+        assert response.status_code == 302
+
+    with app.app_context():
+        assert db.session.get(Car, car_id).status == "Approved"
+
+    with app.test_client() as client:
+        listings = client.get("/cars")
+        assert b"RestoredBrand" in listings.data
+
+
+def test_buyer_cannot_restore_another_sellers_sold_vehicle():
+    app = make_app()
+    with app.app_context():
+        seller = make_user("Restore Protected Seller", "restore-protected-seller@example.test", "seller")
+        buyer = make_user("Restore Protected Buyer", "restore-protected-buyer@example.test", "buyer")
+        db.session.add_all([seller, buyer])
+        db.session.flush()
+        car = make_car("ANALYTICS-RESTORE-PROTECTED-1", seller.id, status="Sold")
+        db.session.add(car)
+        db.session.commit()
+        buyer_id, car_id = buyer.id, car.id
+
+    with app.test_client() as client:
+        login(client, buyer_id)
+        response = client.post(f"/analytics/car/{car_id}/restore")
+        assert response.status_code == 403
+
+    with app.app_context():
+        assert db.session.get(Car, car_id).status == "Sold"

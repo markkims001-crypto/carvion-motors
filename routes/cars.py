@@ -355,7 +355,7 @@ def car_details(car_id):
 
     car = db.get_or_404(Car, car_id)
 
-    if car.status != "Approved":
+    if car.status not in {"Approved", "Sold"}:
 
         if (
             not current_user.is_authenticated

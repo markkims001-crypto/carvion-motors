@@ -1,10 +1,11 @@
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from flask import Blueprint, abort, flash, redirect, render_template, url_for
 from flask_login import current_user, login_required
 
 from extensions import db
 from models import Car, Inquiry, User
 from analytics_models import ListingView
+from seller_profile_models import SellerProfile
 
 analytics = Blueprint("analytics", __name__, url_prefix="/analytics")
 
@@ -17,7 +18,22 @@ def dashboard():
         abort(403)
 
     is_admin = role == "admin"
-    car_query = Car.query if is_admin else Car.query.filter_by(seller_id=current_user.id)
+    if is_admin:
+        car_query = Car.query
+    else:
+        # A claimed seller must also see vehicles posted on their behalf
+        # before they claimed the profile (those rows retain the admin user ID).
+        profile_ids = [
+            profile_id
+            for (profile_id,) in db.session.query(SellerProfile.id).filter_by(
+                claimed_by_user_id=current_user.id
+            ).all()
+        ]
+        ownership = [Car.seller_id == current_user.id]
+        if profile_ids:
+            ownership.append(Car.seller_profile_id.in_(profile_ids))
+        car_query = Car.query.filter(or_(*ownership))
+
     cars = car_query.order_by(Car.created_at.desc()).all()
     car_ids = [car.id for car in cars]
 
@@ -33,13 +49,11 @@ def dashboard():
         .group_by(Inquiry.car_id).all()
     ) if car_ids else {}
 
-    rows = []
-    for car in cars:
-        rows.append({
-            "car": car,
-            "views": views_by_car.get(car.id, 0),
-            "inquiries": inquiries_by_car.get(car.id, 0),
-        })
+    rows = [{
+        "car": car,
+        "views": views_by_car.get(car.id, 0),
+        "inquiries": inquiries_by_car.get(car.id, 0),
+    } for car in cars]
     rows.sort(key=lambda row: (row["views"], row["inquiries"]), reverse=True)
 
     total_views = sum(row["views"] for row in rows)
@@ -47,25 +61,41 @@ def dashboard():
     active_count = sum(1 for car in cars if car.status == "Approved")
     sold_count = sum(1 for car in cars if car.status == "Sold")
 
-    seller_ids = {car.seller_id for car in cars}
     seller_response = []
-    if is_admin and seller_ids:
-        for seller_id in seller_ids:
-            seller = db.session.get(User, seller_id)
-            if not seller:
-                continue
-            total = Inquiry.query.filter_by(seller_id=seller_id).count()
-            replied = Inquiry.query.filter(
-                Inquiry.seller_id == seller_id,
-                Inquiry.status.in_(["Replied", "Resolved"]),
-            ).count()
+    if is_admin and car_ids:
+        # For assisted listings, attribute response activity to the managed
+        # seller profile, not to the admin account that initially owns the row.
+        inquiry_rows = (
+            db.session.query(Inquiry, Car.seller_profile_id)
+            .join(Car, Car.id == Inquiry.car_id)
+            .filter(Inquiry.car_id.in_(car_ids))
+            .all()
+        )
+        grouped = {}
+        for inquiry, profile_id in inquiry_rows:
+            key = ("profile", profile_id) if profile_id else ("user", inquiry.seller_id)
+            item = grouped.setdefault(key, {"total": 0, "replied": 0})
+            item["total"] += 1
+            if inquiry.status in {"Replied", "Resolved"}:
+                item["replied"] += 1
+
+        for (kind, entity_id), counts in grouped.items():
+            if kind == "profile":
+                seller = db.session.get(SellerProfile, entity_id)
+                name = seller.display_name if seller else "Managed seller"
+            else:
+                seller = db.session.get(User, entity_id)
+                name = seller.name if seller else "Unknown seller"
             seller_response.append({
-                "name": seller.name,
-                "total": total,
-                "replied": replied,
-                "rate": round((replied / total) * 100) if total else 0,
+                "name": name,
+                "total": counts["total"],
+                "replied": counts["replied"],
+                "rate": round((counts["replied"] / counts["total"]) * 100)
+                if counts["total"] else 0,
             })
-        seller_response.sort(key=lambda item: (item["rate"], item["total"]), reverse=True)
+        seller_response.sort(
+            key=lambda item: (item["rate"], item["total"]), reverse=True
+        )
 
     return render_template(
         "marketplace_analytics.html",
@@ -83,13 +113,26 @@ def dashboard():
 @login_required
 def mark_sold(car_id):
     car = db.get_or_404(Car, car_id)
-    is_admin = (current_user.role or "").lower() == "admin"
-    if not is_admin and car.seller_id != current_user.id:
+    role = (current_user.role or "").lower()
+    is_admin = role == "admin"
+    owns_car = car.seller_id == current_user.id
+    owns_claimed_profile = (
+        role == "seller"
+        and car.seller_profile is not None
+        and car.seller_profile.claimed_by_user_id == current_user.id
+    )
+
+    if not is_admin and not (role == "seller" and (owns_car or owns_claimed_profile)):
         abort(403)
-    if car.status not in {"Approved", "Sold"}:
-        flash("Only approved listings can be marked as sold.", "warning")
+
+    if car.status != "Approved":
+        flash("Only active approved listings can be marked as sold.", "warning")
     else:
         car.status = "Sold"
         db.session.commit()
-        flash("Vehicle marked as sold. It is no longer shown as an active listing.", "success")
+        flash(
+            "Vehicle marked as sold. It remains viewable with a SOLD label "
+            "but is removed from active search results.",
+            "success",
+        )
     return redirect(url_for("analytics.dashboard"))

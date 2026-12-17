@@ -42,7 +42,12 @@
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button class="btn btn-sm btn-outline-dark" type="submit" onclick="return confirm('Mark this vehicle as sold? It will be removed from active listings.');">Mark sold</button>
                 </form>
-                {% elif row.car.status == "Sold" %}<span class="text-muted small">Sale recorded</span>{% else %}<span class="text-muted small">—</span>{% endif %}
+                {% elif row.car.status == "Sold" %}
+                <form method="POST" action="{{ url_for('analytics.restore_listing', car_id=row.car.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-sm btn-outline-success" type="submit" onclick="return confirm('Restore this vehicle to active listings? It will become visible in car search again.');">Restore active</button>
+                </form>
+                {% else %}<span class="text-muted small">—</span>{% endif %}
               </td>
             </tr>
           {% endfor %}

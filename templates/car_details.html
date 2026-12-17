@@ -18,6 +18,9 @@
                 {{ car.brand }} {{ car.model }}
             </h1>
 
+            {% if car.status == "Sold" %}
+                <span class="badge text-bg-dark mb-2">SOLD</span>
+            {% endif %}
             <p class="text-muted mb-0">
                 {{ car.year }}
                 {% if car.registration_number %}

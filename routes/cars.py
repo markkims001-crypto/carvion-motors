@@ -4,6 +4,7 @@
 import os
 import uuid
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -19,12 +20,15 @@ from flask import (
     redirect,
     url_for,
     flash,
-    current_app
+    current_app,
+    session,
 )
 
 from flask_login import login_required, current_user
 
 from extensions import db
+from analytics_models import ListingView
+from sqlalchemy.exc import IntegrityError
 from seller_profile_models import SellerProfile
 
 from models import (
@@ -351,7 +355,7 @@ def car_details(car_id):
 
     car = db.get_or_404(Car, car_id)
 
-    if car.status != "Approved":
+    if car.status not in {"Approved", "Sold"}:
 
         if (
             not current_user.is_authenticated
@@ -366,6 +370,38 @@ def car_details(car_id):
             return redirect(
                 url_for("cars.all_cars")
             )
+
+    # Count one genuine listing view per browser, per vehicle, per Nairobi day.
+    # Exclude admins, the listing owner, and the claimed owner of managed listings.
+    claimed_profile_owner = (
+        car.seller_profile is not None
+        and current_user.is_authenticated
+        and car.seller_profile.claimed_by_user_id == current_user.id
+    )
+    if (
+        car.status == "Approved"
+        and not (
+            current_user.is_authenticated
+            and (
+                current_user.id == car.seller_id
+                or (current_user.role or "").lower() == "admin"
+                or claimed_profile_owner
+            )
+        )
+    ):
+        visitor_key = session.get("carvion_analytics_visitor")
+        if not visitor_key:
+            visitor_key = uuid.uuid4().hex
+            session["carvion_analytics_visitor"] = visitor_key
+        db.session.add(ListingView(
+            car_id=car.id,
+            visitor_key=visitor_key,
+            view_date=datetime.now(ZoneInfo("Africa/Nairobi")).date(),
+        ))
+        try:
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
 
     is_favorite = False
     is_compare = False

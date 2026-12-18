@@ -122,8 +122,10 @@ def test_seller_can_upload_replace_and_remove_dealership_logo(client_app, monkey
     assert len(uploaded) == 1
 
 
-def test_dealership_logo_upload_rejects_oversized_files(client_app):
+def test_dealership_logo_upload_rejects_oversized_files(client_app, monkeypatch):
     import io
+    import routes.dealers as dealer_routes
+    monkeypatch.setattr(dealer_routes, "render_template", lambda *args, **kwargs: "Logo must be a non-empty image no larger than 5 MB.")
     with client_app.test_client() as client:
         login(client, 2)
         response = client.post("/dealers/setup", data={

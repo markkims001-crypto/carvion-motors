@@ -13,28 +13,12 @@ analytics = Blueprint("analytics", __name__, url_prefix="/analytics")
 @analytics.route("/")
 @login_required
 def dashboard():
-    role = (current_user.role or "").lower()
-    if role not in {"admin", "seller"}:
+    # Marketplace-wide analytics are restricted to administrators.
+    # Seller listing status actions below retain their own permission checks.
+    if (current_user.role or "").lower() != "admin":
         abort(403)
 
-    is_admin = role == "admin"
-    if is_admin:
-        car_query = Car.query
-    else:
-        # A claimed seller must also see vehicles posted on their behalf
-        # before they claimed the profile (those rows retain the admin user ID).
-        profile_ids = [
-            profile_id
-            for (profile_id,) in db.session.query(SellerProfile.id).filter_by(
-                claimed_by_user_id=current_user.id
-            ).all()
-        ]
-        ownership = [Car.seller_id == current_user.id]
-        if profile_ids:
-            ownership.append(Car.seller_profile_id.in_(profile_ids))
-        car_query = Car.query.filter(or_(*ownership))
-
-    cars = car_query.order_by(Car.created_at.desc()).all()
+    cars = Car.query.order_by(Car.created_at.desc()).all()
     car_ids = [car.id for car in cars]
 
     views_by_car = dict(
@@ -62,9 +46,7 @@ def dashboard():
     sold_count = sum(1 for car in cars if car.status == "Sold")
 
     seller_response = []
-    if is_admin and car_ids:
-        # For assisted listings, attribute response activity to the managed
-        # seller profile, not to the admin account that initially owns the row.
+    if car_ids:
         inquiry_rows = (
             db.session.query(Inquiry, Car.seller_profile_id)
             .join(Car, Car.id == Inquiry.car_id)
@@ -105,7 +87,7 @@ def dashboard():
         active_count=active_count,
         sold_count=sold_count,
         seller_response=seller_response,
-        is_admin=is_admin,
+        is_admin=True,
     )
 
 

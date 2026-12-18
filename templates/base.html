@@ -281,7 +281,9 @@
                     </a>
                 </li>
                 <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.cars') }}">Cars</a></li>
+                {% if current_user.is_authenticated and current_user.role == "admin" %}
                 <li class="nav-item"><a class="nav-link" href="{{ url_for('analytics.dashboard') }}">Marketplace Analytics</a></li>
+                {% endif %}
                 <li class="nav-item"><a class="nav-link" href="{{ url_for('reviews.moderation') }}">Review Moderation</a></li>
                 <li class="nav-item">
                     <a class="nav-link {% if unread_messages > 0 %}nav-unread{% endif %}" href="{{ url_for('chat.admin_chats') }}">

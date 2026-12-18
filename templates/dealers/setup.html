@@ -1,11 +1,32 @@
 {% extends 'base.html' %}
 {% block title %}Dealership profile | Carvion Motors{% endblock %}
 {% block content %}
-<main class="container py-5"><h1>My dealership</h1><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-<label class="form-label" for="dealer-name">Company name</label><input id="dealer-name" class="form-control mb-3" name="name" maxlength="120" required value="{{ dealer.name if dealer else '' }}">
-<label class="form-label" for="dealer-location">Location</label><input id="dealer-location" class="form-control mb-3" name="location" maxlength="160" required value="{{ dealer.location if dealer else '' }}">
-<label class="form-label" for="dealer-phone">Business phone</label><input id="dealer-phone" class="form-control mb-3" name="phone" maxlength="20" required value="{{ dealer.phone if dealer else '' }}">
-<label class="form-label" for="dealer-description">Description</label><textarea id="dealer-description" class="form-control mb-3" name="description" maxlength="2000">{{ dealer.description if dealer and dealer.description else '' }}</textarea>
-<label class="form-label" for="dealer-logo">Logo image URL (optional, HTTPS)</label><input id="dealer-logo" class="form-control mb-2" type="url" name="logo_url" maxlength="500" pattern="https://.*" placeholder="https://example.com/logo.png" value="{{ dealer.logo_url if dealer and dealer.logo_url else '' }}"><p class="text-muted small">Use a publicly accessible HTTPS image URL. Direct logo uploads are not yet supported.</p>
-<button class="btn btn-warning" type="submit">Save dealership</button></form></main>
+<main class="container py-5">
+  <h1>My dealership</h1>
+  <form method="post" enctype="multipart/form-data" class="card border-0 shadow-sm p-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="form-label" for="dealer-name">Company name</label>
+    <input id="dealer-name" class="form-control mb-3" name="name" maxlength="120" required value="{{ dealer.name if dealer else '' }}">
+
+    <label class="form-label" for="dealer-location">Location</label>
+    <input id="dealer-location" class="form-control mb-3" name="location" maxlength="160" required value="{{ dealer.location if dealer else '' }}">
+
+    <label class="form-label" for="dealer-phone">Business phone</label>
+    <input id="dealer-phone" class="form-control mb-3" name="phone" maxlength="20" required value="{{ dealer.phone if dealer else '' }}">
+
+    <label class="form-label" for="dealer-description">Description</label>
+    <textarea id="dealer-description" class="form-control mb-3" name="description" maxlength="2000">{{ dealer.description if dealer and dealer.description else '' }}</textarea>
+
+    <label class="form-label" for="dealer-logo">Dealership logo</label>
+    {% if dealer and dealer.logo_url %}
+      <div class="mb-3"><img src="{{ dealer.logo_url }}" alt="{{ dealer.name }} logo" style="width:120px;height:120px;object-fit:contain" class="rounded border bg-white p-2">
+        <div class="form-check mt-2"><input class="form-check-input" type="checkbox" id="remove-logo" name="remove_logo" value="1"><label class="form-check-label" for="remove-logo">Remove current logo</label></div>
+      </div>
+    {% endif %}
+    <input id="dealer-logo" class="form-control mb-2" type="file" name="logo" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+    <p class="text-muted small mb-4">Upload a JPG, PNG or WebP image. Maximum file size: 5 MB. Uploading a new logo replaces the current one.</p>
+
+    <div><button class="btn btn-warning" type="submit">Save dealership</button></div>
+  </form>
+</main>
 {% endblock %}

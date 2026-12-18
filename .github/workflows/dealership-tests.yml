@@ -38,7 +38,8 @@ jobs:
           script = ScriptDirectory.from_config(cfg)
           heads = script.get_heads()
           print('Migration heads:', heads)
-          assert heads == ['e81a20261210'], f'Unexpected migration heads: {heads}'
+          assert heads == ['f29c20261218'], f'Unexpected migration heads: {heads}'
+          assert script.get_revision('f29c20261218').down_revision == 'e81a20261210'
           assert script.get_revision('e81a20261210').down_revision == 'd41e20261109'
           assert script.get_revision('d41e20261109').down_revision == 'a27f63d96112'
           PY

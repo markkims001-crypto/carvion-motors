@@ -12,6 +12,7 @@ class Dealership(db.Model):
     phone = db.Column(db.String(20), nullable=False)
     description = db.Column(db.Text)
     logo_url = db.Column(db.String(500))
+    logo_public_id = db.Column(db.String(255))
     is_verified = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     created_at = db.Column(db.DateTime, nullable=False, server_default=db.func.now())
     owner = db.relationship("User", backref=db.backref("dealership", uselist=False))

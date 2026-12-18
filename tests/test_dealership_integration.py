@@ -77,3 +77,60 @@ def test_showroom_is_public_and_missing_dealer_404(client_app, monkeypatch):
     with client_app.test_client() as client:
         assert client.get("/dealers/prestige-autos-2").status_code == 200
         assert client.get("/dealers/not-found").status_code == 404
+
+
+def test_seller_can_upload_replace_and_remove_dealership_logo(client_app, monkeypatch):
+    import io
+    import routes.dealers as dealer_routes
+
+    uploaded = []
+    deleted = []
+    monkeypatch.setattr(dealer_routes, "configure_cloudinary", lambda: {"upload_preset": "test-preset"})
+    def fake_upload(stream, **kwargs):
+        uploaded.append(kwargs)
+        return {"secure_url": "https://res.cloudinary.com/test/image/upload/logo.png", "public_id": kwargs["public_id"]}
+    monkeypatch.setattr(dealer_routes.cloudinary.uploader, "upload", fake_upload)
+    monkeypatch.setattr(dealer_routes.cloudinary.uploader, "destroy", lambda public_id, **kwargs: deleted.append(public_id))
+
+    with client_app.test_client() as client:
+        login(client, 2)
+        response = client.post("/dealers/setup", data={
+            "name": "Prestige Autos", "location": "Nairobi", "phone": "254712345679",
+            "logo": (io.BytesIO(b"test image bytes"), "logo.png"),
+        }, content_type="multipart/form-data")
+        assert response.status_code == 302
+
+    with client_app.app_context():
+        dealer = Dealership.query.one()
+        assert dealer.logo_url == "https://res.cloudinary.com/test/image/upload/logo.png"
+        assert dealer.logo_public_id.startswith("dealership_2_")
+        old_public_id = dealer.logo_public_id
+
+    with client_app.test_client() as client:
+        login(client, 2)
+        response = client.post("/dealers/setup", data={
+            "name": "Prestige Autos", "location": "Nairobi", "phone": "254712345679",
+            "remove_logo": "1",
+        })
+        assert response.status_code == 302
+
+    with client_app.app_context():
+        dealer = Dealership.query.one()
+        assert dealer.logo_url is None
+        assert dealer.logo_public_id is None
+    assert old_public_id in deleted
+    assert len(uploaded) == 1
+
+
+def test_dealership_logo_upload_rejects_oversized_files(client_app):
+    import io
+    with client_app.test_client() as client:
+        login(client, 2)
+        response = client.post("/dealers/setup", data={
+            "name": "Prestige Autos", "location": "Nairobi", "phone": "254712345679",
+            "logo": (io.BytesIO(b"x" * (5 * 1024 * 1024 + 1)), "logo.png"),
+        }, content_type="multipart/form-data")
+        assert response.status_code == 200
+        assert b"no larger than 5 MB" in response.data
+    with client_app.app_context():
+        assert Dealership.query.count() == 0

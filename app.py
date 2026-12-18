@@ -360,6 +360,12 @@ def create_app():
 
                 with db.engine.begin() as connection:
                     connection.execute(text("""
+                        ALTER TABLE dealerships
+                        ADD COLUMN IF NOT EXISTS logo_public_id VARCHAR(255)
+                    """))
+
+                with db.engine.begin() as connection:
+                    connection.execute(text("""
                         ALTER TABLE users
                         ADD COLUMN IF NOT EXISTS allow_phone_contact
                         BOOLEAN NOT NULL DEFAULT TRUE

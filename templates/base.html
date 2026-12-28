@@ -34,8 +34,8 @@
         :root {
             --cv-ink: #111827;
             --cv-ink-soft: #1f2937;
-            --cv-gold: #fbbf24;
-            --cv-gold-deep: #f59e0b;
+            --cv-red: #c62828;
+            --cv-red-deep: #a91f1f;
             --cv-page: #f4f6f9;
             --cv-muted: #64748b;
             --cv-border: #e2e8f0;
@@ -55,7 +55,7 @@
         .site-main { flex: 1 0 auto; padding-bottom: 2rem; }
         .site-navbar {
             background: var(--cv-ink) !important;
-            border-bottom: 3px solid var(--cv-gold);
+            border-bottom: 3px solid var(--cv-red);
             box-shadow: 0 4px 18px rgba(15, 23, 42, .14);
             padding: .65rem 0;
         }
@@ -73,7 +73,7 @@
         }
         .site-navbar .nav-link:hover,
         .site-navbar .nav-link:focus {
-            color: var(--cv-gold) !important;
+            color: var(--cv-red) !important;
             background: rgba(255,255,255,.08);
         }
         .site-navbar .navbar-toggler { border-color: rgba(255,255,255,.3); }
@@ -108,8 +108,8 @@
         }
         .site-main .form-control:focus, .site-main .form-select:focus,
         .site-main input:focus, .site-main select:focus, .site-main textarea:focus {
-            border-color: var(--cv-gold-deep);
-            box-shadow: 0 0 0 .2rem rgba(251,191,36,.2);
+            border-color: var(--cv-red-deep);
+            box-shadow: 0 0 0 .2rem rgba(198,40,40,.18);
         }
         .site-main label, .site-main .form-label {
             color: #334155;
@@ -124,14 +124,14 @@
         }
         .site-main .btn:hover { transform: translateY(-1px); }
         .site-main .btn-warning, .site-main .btn-primary {
-            background: var(--cv-gold);
-            border-color: var(--cv-gold);
-            color: #111827;
+            background: var(--cv-red);
+            border-color: var(--cv-red);
+            color: #ffffff;
         }
         .site-main .btn-warning:hover, .site-main .btn-primary:hover {
-            background: var(--cv-gold-deep);
-            border-color: var(--cv-gold-deep);
-            color: #111827;
+            background: var(--cv-red-deep);
+            border-color: var(--cv-red-deep);
+            color: #ffffff;
         }
         .site-main .btn-dark { background: var(--cv-ink); border-color: var(--cv-ink); }
         .site-main .table { --bs-table-bg: transparent; vertical-align: middle; }
@@ -150,7 +150,7 @@
         .site-footer {
             flex-shrink: 0;
             background: var(--cv-ink) !important;
-            border-top: 3px solid var(--cv-gold);
+            border-top: 3px solid var(--cv-red);
             color: #cbd5e1;
             padding: 1.25rem 1rem !important;
             margin-top: 2rem !important;
@@ -159,7 +159,7 @@
         /* Page-level refinements */
         .page-auth { min-height: min(76vh, 760px); display: grid; place-items: center; padding: clamp(1.25rem, 4vw, 3.5rem) 1rem; }
         .auth-card { width: 100%; max-width: 470px; padding: clamp(1.5rem, 4vw, 2.5rem); background: #fff; border: 1px solid var(--cv-border); border-radius: 22px; box-shadow: 0 18px 50px rgba(15,23,42,.10); }
-        .auth-brand-mark { width: 58px; height: 58px; display: grid; place-items: center; margin: 0 auto 1.1rem; border-radius: 17px; background: var(--cv-ink); color: var(--cv-gold); font-size: 1.65rem; font-weight: 850; letter-spacing: -.05em; }
+        .auth-brand-mark { width: 58px; height: 58px; display: grid; place-items: center; margin: 0 auto 1.1rem; border-radius: 17px; background: var(--cv-ink); color: var(--cv-red); font-size: 1.65rem; font-weight: 850; letter-spacing: -.05em; }
         .auth-heading { text-align: center; margin-bottom: 1.75rem; }
         .auth-heading p { margin-bottom: 0; color: var(--cv-muted); }
         .auth-card .btn { min-height: 47px; }
@@ -205,8 +205,8 @@
 
         .page-edit-car { max-width: 980px; margin: 0 auto; padding: clamp(1.25rem, 3vw, 2.25rem) !important; }
         .page-edit-car h1 { margin-bottom: 1.5rem; }
-        .page-edit-car .btn-success { background: var(--cv-gold); border-color: var(--cv-gold); color: var(--cv-ink); }
-        .page-edit-car .btn-success:hover { background: var(--cv-gold-deep); border-color: var(--cv-gold-deep); color: var(--cv-ink); }
+        .page-edit-car .btn-success { background: var(--cv-red); border-color: var(--cv-red); color: #fff; }
+        .page-edit-car .btn-success:hover { background: var(--cv-red-deep); border-color: var(--cv-red-deep); color: #fff; }
         .page-buyer-inquiries .inquiry-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
         .page-buyer-inquiries .card-header { gap: .75rem; flex-wrap: wrap; }
         .page-buyer-inquiries .inquiry-card { overflow: hidden; }

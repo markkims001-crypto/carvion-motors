@@ -83,7 +83,9 @@ def send_message(inquiry_id):
             message=text,
         )
         db.session.add(message)
-        inquiry.status = "Replied"
+        if inquiry.status not in ("Viewing requested", "Viewing scheduled", "Negotiating"):
+            inquiry.status = "Awaiting seller" if current_user.id == inquiry.buyer_id else "Awaiting buyer"
+        inquiry.updated_at = db.func.now()
         db.session.commit()
     except Exception:
         db.session.rollback()

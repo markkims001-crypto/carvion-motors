@@ -122,6 +122,9 @@ def send_inquiry_message(inquiry, sender, message_text):
             "You are not a participant in this inquiry."
         )
 
+    if inquiry.status in ("Completed", "Closed"):
+        raise ValueError("This inquiry is closed.")
+
     message = InquiryMessage(
         inquiry_id=inquiry.id,
         sender_id=sender.id,
@@ -386,6 +389,10 @@ def start_car_chat(car_id):
             car,
             current_user.id,
         )
+
+        if request.method == "POST" and inquiry.status in ("Completed", "Closed"):
+            flash("This inquiry is closed and can no longer receive messages.", "warning")
+            return redirect(url_for("chat.inquiry_chat", inquiry_id=inquiry.id))
 
         if request.method == "POST":
             message_text = request.form.get("message", "").strip()

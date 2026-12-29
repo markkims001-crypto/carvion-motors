@@ -399,6 +399,10 @@
                 </form>
             {% elif current_user.id == inquiry.seller_id and not active_appointment and inquiry.status not in ['Completed', 'Closed'] %}
                 <p class="small text-muted mb-0">When the buyer requests a viewing, you can accept their time or suggest another one here.</p>
+            {% elif current_user.id == inquiry.buyer_id and inquiry.status in ['Completed', 'Closed'] %}
+                <div class="alert alert-secondary mb-0" role="status">
+                    <i class="bi bi-lock me-1"></i>This enquiry has been closed, so you can’t request another viewing here.
+                </div>
             {% endif %}
         </div>
 

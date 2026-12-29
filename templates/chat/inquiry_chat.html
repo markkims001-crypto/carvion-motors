@@ -1,4 +1,3 @@
-```html
 {% extends "base.html" %}
 
 {% block title %}Vehicle Inquiry Chat | Carvion Motors{% endblock %}
@@ -301,6 +300,85 @@
             </div>
         </div>
 
+        <!-- Viewing appointments -->
+        <div class="px-4 py-4 border-bottom bg-light">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h5 class="mb-1">Vehicle viewing</h5>
+                    <small class="text-muted">Arrange a suitable time directly with the other party. Times are shown in Kenya time (EAT).</small>
+                </div>
+            </div>
+
+            {% if appointments %}
+                {% for appointment in appointments %}
+                    <div class="bg-white border rounded-3 p-3 mb-2">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <strong>
+                                {% if appointment.status == 'Confirmed' %}Viewing confirmed
+                                {% elif appointment.status == 'Pending' %}Awaiting seller response
+                                {% elif appointment.status == 'Reschedule proposed' %}New time proposed
+                                {% else %}Viewing {{ appointment.status|lower }}{% endif %}
+                            </strong>
+                            <span class="badge rounded-pill {% if appointment.status == 'Confirmed' %}text-bg-success{% elif appointment.status in ['Pending', 'Reschedule proposed'] %}text-bg-warning{% else %}text-bg-secondary{% endif %}">{{ appointment.status }}</span>
+                        </div>
+                        <div class="mt-2">
+                            <div><span class="text-muted">Requested time:</span> <strong>{{ to_nairobi_datetime(appointment.starts_at).strftime('%a, %d %b %Y at %I:%M %p') }} EAT</strong></div>
+                            {% if appointment.counterproposed_at %}
+                                <div class="mt-1"><span class="text-muted">Suggested time:</span> <strong>{{ to_nairobi_datetime(appointment.counterproposed_at).strftime('%a, %d %b %Y at %I:%M %p') }} EAT</strong></div>
+                            {% endif %}
+                        </div>
+
+                        {% if active_appointment and appointment.id == active_appointment.id %}
+                            <div class="d-flex flex-wrap gap-2 mt-3">
+                                {% if appointment.status == 'Pending' and current_user.id == inquiry.seller_id %}
+                                    <form method="POST" action="{{ url_for('chat.manage_viewing_appointment', inquiry_id=inquiry.id) }}">
+                                        <input type="hidden" name="action" value="accept">
+                                        <input type="hidden" name="appointment_id" value="{{ appointment.id }}">
+                                        <button type="submit" class="btn btn-sm btn-dark">Accept requested time</button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('chat.manage_viewing_appointment', inquiry_id=inquiry.id) }}" class="d-flex flex-wrap gap-2 align-items-center">
+                                        <input type="hidden" name="action" value="counter">
+                                        <input type="hidden" name="appointment_id" value="{{ appointment.id }}">
+                                        <input type="datetime-local" name="counter_at" class="form-control form-control-sm" min="{{ now_nairobi.strftime('%Y-%m-%dT%H:%M') }}" required aria-label="Suggest another viewing time">
+                                        <button type="submit" class="btn btn-sm btn-outline-dark">Suggest another time</button>
+                                    </form>
+                                {% elif appointment.status == 'Reschedule proposed' and current_user.id == inquiry.buyer_id %}
+                                    <form method="POST" action="{{ url_for('chat.manage_viewing_appointment', inquiry_id=inquiry.id) }}">
+                                        <input type="hidden" name="action" value="accept_counter">
+                                        <input type="hidden" name="appointment_id" value="{{ appointment.id }}">
+                                        <button type="submit" class="btn btn-sm btn-dark">Accept suggested time</button>
+                                    </form>
+                                {% endif %}
+
+                                {% if appointment.status in ['Pending', 'Reschedule proposed', 'Confirmed'] %}
+                                    <form method="POST" action="{{ url_for('chat.manage_viewing_appointment', inquiry_id=inquiry.id) }}" onsubmit="return confirm('Cancel this viewing arrangement?');">
+                                        <input type="hidden" name="action" value="cancel">
+                                        <input type="hidden" name="appointment_id" value="{{ appointment.id }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Cancel viewing</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted mb-3">No viewing has been arranged for this vehicle yet.</p>
+            {% endif %}
+
+            {% if current_user.id == inquiry.buyer_id and not active_appointment and inquiry.status not in ['Completed', 'Closed'] %}
+                <form method="POST" action="{{ url_for('chat.manage_viewing_appointment', inquiry_id=inquiry.id) }}" class="bg-white border rounded-3 p-3">
+                    <input type="hidden" name="action" value="request">
+                    <label for="viewingStartsAt" class="form-label fw-semibold">Request a viewing date and time</label>
+                    <div class="d-flex flex-wrap gap-2">
+                        <input type="datetime-local" id="viewingStartsAt" name="starts_at" class="form-control" style="max-width: 320px;" min="{{ now_nairobi.strftime('%Y-%m-%dT%H:%M') }}" required>
+                        <button type="submit" class="btn btn-dark">Send viewing request</button>
+                    </div>
+                </form>
+            {% elif current_user.id == inquiry.seller_id and not active_appointment and inquiry.status not in ['Completed', 'Closed'] %}
+                <p class="small text-muted mb-0">When the buyer requests a viewing, you can accept their time or suggest another one here.</p>
+            {% endif %}
+        </div>
+
         <!-- Messages -->
         <div class="chat-messages" id="chatMessages">
 
@@ -432,4 +510,3 @@
 </script>
 
 {% endblock %}
-```

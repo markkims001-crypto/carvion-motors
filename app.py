@@ -9,7 +9,8 @@ import os
 from config import Config
 from extensions import db, login_manager
 
-from appointment_models import ViewingAppointment  # noqa: F401 - register viewing appointments before db.create_all()\nfrom models import (
+from appointment_models import ViewingAppointment  # noqa: F401 - register viewing appointments before db.create_all()
+from models import (
     User,
     Car,
     Inquiry,

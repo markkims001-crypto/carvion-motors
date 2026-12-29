@@ -2062,6 +2062,52 @@ def process_vehicle_inquiry(car_id):
 
 
 # ============================================================
+# BUYER REQUESTS A VEHICLE VIEWING FROM THE LISTING
+# ============================================================
+
+@cars.route("/car/<int:car_id>/request-viewing", methods=["POST"])
+@login_required
+def request_vehicle_viewing(car_id):
+    car = db.get_or_404(Car, car_id)
+
+    if (getattr(current_user, "role", "") or "").strip().lower() != "buyer":
+        flash("Only buyer accounts can request a vehicle viewing.", "warning")
+        return redirect(url_for("cars.car_details", car_id=car.id))
+
+    if car.status != "Approved" or not car.seller_id or car.seller_id == current_user.id:
+        flash("This vehicle is not available for a viewing request.", "warning")
+        return redirect(url_for("cars.car_details", car_id=car.id))
+
+    try:
+        inquiry = Inquiry.query.filter_by(
+            car_id=car.id,
+            buyer_id=current_user.id,
+            seller_id=car.seller_id,
+        ).first()
+
+        if inquiry is None:
+            inquiry = Inquiry(
+                car_id=car.id,
+                buyer_id=current_user.id,
+                seller_id=car.seller_id,
+                status="Open",
+            )
+            db.session.add(inquiry)
+            db.session.commit()
+        elif inquiry.status in ("Completed", "Closed"):
+            flash("This conversation is closed. You cannot request another viewing through it.", "warning")
+            return redirect(url_for("cars.car_details", car_id=car.id))
+
+        return redirect(url_for("chat.inquiry_chat", inquiry_id=inquiry.id))
+
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("Could not open vehicle viewing conversation")
+        flash("We could not open the viewing request. Please try again.", "danger")
+        return redirect(url_for("cars.car_details", car_id=car.id))
+
+
+# ============================================================
 # BUYER SENDS INQUIRY
 # ============================================================
 

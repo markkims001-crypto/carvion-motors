@@ -366,13 +366,30 @@
             {% endif %}
 
             {% if current_user.id == inquiry.buyer_id and not active_appointment and inquiry.status not in ['Completed', 'Closed'] %}
-                <form method="POST" action="{{ url_for('chat.manage_viewing_appointment', inquiry_id=inquiry.id) }}" class="bg-white border rounded-3 p-3">
+                <form method="POST" action="{{ url_for('chat.manage_viewing_appointment', inquiry_id=inquiry.id) }}" class="bg-white border rounded-3 p-3 viewing-request-form" id="viewingRequestForm" data-now-nairobi="{{ now_nairobi.strftime('%Y-%m-%dT%H:%M') }}">
                     <input type="hidden" name="action" value="request">
-                    <label for="viewingStartsAt" class="form-label fw-semibold">Request a viewing date and time</label>
-                    <div class="d-flex flex-wrap gap-2">
-                        <input type="datetime-local" id="viewingStartsAt" name="starts_at" class="form-control" style="max-width: 320px;" min="{{ now_nairobi.strftime('%Y-%m-%dT%H:%M') }}" required>
-                        <button type="submit" class="btn btn-dark">Send viewing request</button>
+                    <input type="hidden" name="starts_at" id="viewingStartsAt">
+                    <div class="mb-3">
+                        <div class="fw-semibold mb-1">Request a viewing date and time</div>
+                        <div class="small text-muted">Choose when you would like to see the vehicle. All times are in Kenya time (EAT).</div>
                     </div>
+                    <div class="row g-3 align-items-end">
+                        <div class="col-12 col-md-5">
+                            <label for="viewingDate" class="form-label fw-semibold small mb-2"><i class="bi bi-calendar3 me-1"></i> Preferred date</label>
+                            <input type="date" id="viewingDate" class="form-control form-control-lg" min="{{ now_nairobi.strftime('%Y-%m-%d') }}" required>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label for="viewingTime" class="form-label fw-semibold small mb-2"><i class="bi bi-clock me-1"></i> Preferred time</label>
+                            <input type="time" id="viewingTime" class="form-control form-control-lg" required>
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <button type="submit" class="btn btn-dark btn-lg w-100">
+                                <i class="bi bi-calendar-check me-1"></i> Send request
+                            </button>
+                        </div>
+                    </div>
+                    <div class="small text-muted mt-3"><i class="bi bi-info-circle me-1"></i>The seller will confirm your requested time or suggest another one.</div>
+                    <div class="small text-danger mt-2 d-none" id="viewingDateError" role="alert">Please choose a future date and time.</div>
                 </form>
             {% elif current_user.id == inquiry.seller_id and not active_appointment and inquiry.status not in ['Completed', 'Closed'] %}
                 <p class="small text-muted mb-0">When the buyer requests a viewing, you can accept their time or suggest another one here.</p>
@@ -473,6 +490,27 @@
         const messageInput = document.getElementById("messageInput");
         const messageForm = document.getElementById("messageForm");
         const sendButton = document.getElementById("sendButton");
+
+        // Combine the separate date and time controls into the datetime value expected by the server.
+        const viewingRequestForm = document.getElementById("viewingRequestForm");
+        const viewingDate = document.getElementById("viewingDate");
+        const viewingTime = document.getElementById("viewingTime");
+        const viewingStartsAt = document.getElementById("viewingStartsAt");
+        const viewingDateError = document.getElementById("viewingDateError");
+        const currentNairobiDateTime = viewingRequestForm ? viewingRequestForm.dataset.nowNairobi : "";
+
+        if (viewingRequestForm && viewingDate && viewingTime && viewingStartsAt) {
+            viewingRequestForm.addEventListener("submit", function (event) {
+                const selectedDateTime = viewingDate.value + "T" + viewingTime.value;
+                if (!viewingDate.value || !viewingTime.value || (currentNairobiDateTime && selectedDateTime <= currentNairobiDateTime)) {
+                    event.preventDefault();
+                    if (viewingDateError) viewingDateError.classList.remove("d-none");
+                    return;
+                }
+                viewingStartsAt.value = viewingDate.value + "T" + viewingTime.value;
+                if (viewingDateError) viewingDateError.classList.add("d-none");
+            });
+        }
 
         // Scroll to the latest message when the conversation opens.
         if (chatMessages) {

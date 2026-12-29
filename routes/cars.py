@@ -2062,7 +2062,7 @@ def process_vehicle_inquiry(car_id):
 
 
 # ============================================================
-# BUYER REQUESTS A VEHICLE VIEWING FROM THE LISTING
+# MARKETPLACE USER REQUESTS A VEHICLE VIEWING FROM THE LISTING
 # ============================================================
 
 @cars.route("/car/<int:car_id>/request-viewing", methods=["POST"])
@@ -2070,8 +2070,11 @@ def process_vehicle_inquiry(car_id):
 def request_vehicle_viewing(car_id):
     car = db.get_or_404(Car, car_id)
 
-    if (getattr(current_user, "role", "") or "").strip().lower() != "buyer":
-        flash("Only buyer accounts can request a vehicle viewing.", "warning")
+    role = (getattr(current_user, "role", "") or "").strip().lower()
+    # Buyer and seller roles are both marketplace users. Dealership accounts
+    # are stored with the seller role, so they can request viewings too.
+    if role not in ("buyer", "seller"):
+        flash("Your account cannot request a vehicle viewing.", "warning")
         return redirect(url_for("cars.car_details", car_id=car.id))
 
     if car.status != "Approved" or not car.seller_id or car.seller_id == current_user.id:

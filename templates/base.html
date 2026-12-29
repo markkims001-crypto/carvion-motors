@@ -156,6 +156,18 @@
             margin-top: 2rem !important;
         }
         img { max-width: 100%; }
+        /* Consistent vehicle-name presentation across every page that uses shared title classes. */
+        .site-main .car-name,
+        .site-main .vehicle-title,
+        .site-main .vehicle-name,
+        .site-main .car-title,
+        .site-main .listing-title,
+        .site-main .compare-car-title,
+        .site-main .car-heading,
+        .site-main .vehicle-heading {
+            text-transform: uppercase !important;
+        }
+
         /* Page-level refinements */
         .page-auth { min-height: min(76vh, 760px); display: grid; place-items: center; padding: clamp(1.25rem, 4vw, 3.5rem) 1rem; }
         .auth-card { width: 100%; max-width: 470px; padding: clamp(1.5rem, 4vw, 2.5rem); background: #fff; border: 1px solid var(--cv-border); border-radius: 22px; box-shadow: 0 18px 50px rgba(15,23,42,.10); }

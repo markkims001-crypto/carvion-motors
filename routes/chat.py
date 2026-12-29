@@ -133,7 +133,9 @@ def send_inquiry_message(inquiry, sender, message_text):
 
     db.session.add(message)
 
-    inquiry.status = "Open"
+    # Preserve agreed viewing and negotiation stages during follow-up messages.
+    if inquiry.status not in ("Viewing requested", "Viewing scheduled", "Negotiating"):
+        inquiry.status = "Awaiting seller" if sender.id == inquiry.buyer_id else "Awaiting buyer"
     inquiry.updated_at = utcnow()
 
     notification = Notification(
@@ -194,6 +196,14 @@ def inquiry_chat(inquiry_id):
 
     if request.method == "POST":
         message_text = request.form.get("message", "").strip()
+
+        if inquiry.status in ("Completed", "Closed"):
+            flash("This inquiry is closed and can no longer receive messages.", "warning")
+            return redirect(url_for("chat.inquiry_chat", inquiry_id=inquiry.id))
+
+        if len(message_text) > 5000:
+            flash("Message is too long. Please keep it under 5,000 characters.", "warning")
+            return redirect(url_for("chat.inquiry_chat", inquiry_id=inquiry.id))
 
         if not message_text:
             flash("Message cannot be empty.", "warning")
@@ -266,6 +276,58 @@ def inquiry_chat(inquiry_id):
         inquiry=inquiry,
         messages=messages,
     )
+
+
+# ============================================================
+# BUYER / SELLER ENQUIRY STATUS WORKFLOW
+# ============================================================
+
+@chat.route("/chat/inquiry/<int:inquiry_id>/status", methods=["POST"])
+@login_required
+def update_inquiry_status(inquiry_id):
+    inquiry = db.session.get(Inquiry, inquiry_id)
+
+    if inquiry is None:
+        flash("Inquiry not found.", "danger")
+        return redirect(url_for("cars.all_cars"))
+
+    if current_user.id not in (inquiry.buyer_id, inquiry.seller_id):
+        flash("You are not authorized to update this inquiry.", "danger")
+        return redirect(url_for("cars.all_cars"))
+
+    requested_status = (request.form.get("status") or "").strip()
+    if current_user.id == inquiry.buyer_id:
+        allowed_statuses = {"Viewing requested", "Closed"}
+        receiver_id = inquiry.seller_id
+    else:
+        allowed_statuses = {"Viewing scheduled", "Negotiating", "Completed", "Closed"}
+        receiver_id = inquiry.buyer_id
+
+    if requested_status not in allowed_statuses:
+        flash("That enquiry status is not available for your account.", "warning")
+        return redirect(url_for("chat.inquiry_chat", inquiry_id=inquiry.id))
+
+    if inquiry.status in ("Completed", "Closed"):
+        flash("This inquiry is already closed.", "warning")
+        return redirect(url_for("chat.inquiry_chat", inquiry_id=inquiry.id))
+
+    try:
+        inquiry.status = requested_status
+        inquiry.updated_at = utcnow()
+        db.session.add(Notification(
+            user_id=receiver_id,
+            car_id=inquiry.car_id,
+            title="Enquiry status updated",
+            message=f"{current_user.name} updated the vehicle enquiry to: {requested_status}.",
+            notification_type="inquiry",
+            is_read=False,
+        ))
+        db.session.commit()
+        flash("Enquiry status updated.", "success")
+    except Exception as error:
+        safe_flash_error("We could not update the enquiry status. Please try again.", error)
+
+    return redirect(url_for("chat.inquiry_chat", inquiry_id=inquiry.id))
 
 
 # ============================================================

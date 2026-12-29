@@ -85,7 +85,7 @@ def test_listing_views_are_daily_deduplicated_and_exclude_owners_and_admins():
         assert ListingView.query.filter_by(car_id=car_id).count() == 2
 
 
-def test_seller_analytics_includes_claimed_managed_listings_but_not_other_sellers():
+def test_seller_analytics_dashboard_is_admin_only():
     app = make_app()
     with app.app_context():
         admin = make_user("Analytics Admin 2", "analytics-admin2@example.test", "admin")
@@ -123,11 +123,9 @@ def test_seller_analytics_includes_claimed_managed_listings_but_not_other_seller
     with app.test_client() as client:
         login(client, seller_id)
         response = client.get("/analytics/")
-        assert response.status_code == 200
-        assert b"ANALYTICS-OWN-1" in response.data
-        assert b"ANALYTICS-MANAGED-1" in response.data
-        assert b"ANALYTICS-OTHER-1" not in response.data
-        assert b"1" in response.data
+        # Seller analytics access was intentionally removed; this dashboard
+        # is reserved for administrators to protect marketplace-wide data.
+        assert response.status_code == 403
 
     with app.test_client() as client:
         login(client, buyer_id)

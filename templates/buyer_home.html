@@ -54,6 +54,17 @@
         </p>
 
 
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div class="small text-muted">
+                Arrange a vehicle viewing or continue discussing this car directly with its seller.
+            </div>
+            <a href="{{ url_for('chat.inquiry_chat', inquiry_id=inquiry.id) }}"
+               class="btn btn-dark">
+                Open seller conversation
+            </a>
+        </div>
+
+
 
         <p>
 

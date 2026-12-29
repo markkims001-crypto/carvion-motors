@@ -2083,9 +2083,11 @@ def request_vehicle_viewing(car_id):
             car_id=car.id,
             buyer_id=current_user.id,
             seller_id=car.seller_id,
-        ).first()
+        ).order_by(Inquiry.id.desc()).first()
 
-        if inquiry is None:
+        # A closed enquiry stays in the buyer's history. Starting another
+        # viewing request creates a fresh conversation instead of reopening it.
+        if inquiry is None or inquiry.status in ("Completed", "Closed"):
             inquiry = Inquiry(
                 car_id=car.id,
                 buyer_id=current_user.id,
@@ -2094,9 +2096,6 @@ def request_vehicle_viewing(car_id):
             )
             db.session.add(inquiry)
             db.session.commit()
-        elif inquiry.status in ("Completed", "Closed"):
-            flash("This conversation is closed. You cannot request another viewing through it.", "warning")
-            return redirect(url_for("cars.car_details", car_id=car.id))
 
         return redirect(url_for("chat.inquiry_chat", inquiry_id=inquiry.id))
 

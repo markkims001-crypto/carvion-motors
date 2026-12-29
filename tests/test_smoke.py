@@ -1100,3 +1100,75 @@ def test_robots_txt_is_available_and_hides_private_routes():
         assert response.mimetype == "text/plain"
         assert b"User-agent: *" in response.data
         assert b"Disallow: /admin/" in response.data
+
+
+def test_buyer_and_seller_can_update_enquiry_progress():
+    app = make_test_app()
+    app.config.update(WTF_CSRF_ENABLED=False)
+
+    with app.app_context():
+        buyer, car = _create_inquiry_test_users_and_car("Approved")
+        seller = User.query.filter_by(email="seller@example.test").one()
+        inquiry = Inquiry(car_id=car.id, buyer_id=buyer.id,
+                          seller_id=seller.id, status="Open")
+        db.session.add(inquiry)
+        db.session.commit()
+        buyer_id, seller_id, inquiry_id = buyer.id, seller.id, inquiry.id
+
+    with app.test_client() as client:
+        _login_test_user(client, buyer_id)
+        response = client.post(
+            f"/chat/inquiry/{inquiry_id}/status",
+            data={"status": "Viewing requested"},
+        )
+        assert response.status_code == 302
+
+    with app.app_context():
+        assert db.session.get(Inquiry, inquiry_id).status == "Viewing requested"
+
+    with app.test_client() as client:
+        _login_test_user(client, seller_id)
+        response = client.post(
+            f"/chat/inquiry/{inquiry_id}/status",
+            data={"status": "Viewing scheduled"},
+        )
+        assert response.status_code == 302
+
+    with app.app_context():
+        assert db.session.get(Inquiry, inquiry_id).status == "Viewing scheduled"
+
+    # Buyers cannot assign seller-only outcomes such as Completed.
+    with app.test_client() as client:
+        _login_test_user(client, buyer_id)
+        client.post(
+            f"/chat/inquiry/{inquiry_id}/status",
+            data={"status": "Completed"},
+        )
+
+    with app.app_context():
+        assert db.session.get(Inquiry, inquiry_id).status == "Viewing scheduled"
+
+
+def test_closed_enquiry_rejects_new_messages():
+    app = make_test_app()
+    app.config.update(WTF_CSRF_ENABLED=False)
+
+    with app.app_context():
+        buyer, car = _create_inquiry_test_users_and_car("Approved")
+        seller = User.query.filter_by(email="seller@example.test").one()
+        inquiry = Inquiry(car_id=car.id, buyer_id=buyer.id,
+                          seller_id=seller.id, status="Closed")
+        db.session.add(inquiry)
+        db.session.commit()
+        buyer_id, inquiry_id = buyer.id, inquiry.id
+
+    with app.test_client() as client:
+        _login_test_user(client, buyer_id)
+        response = client.post(
+            f"/chat/inquiry/{inquiry_id}",
+            data={"message": "I would like to ask another question."},
+        )
+        assert response.status_code == 302
+
+    with app.app_context():
+        assert InquiryMessage.query.filter_by(inquiry_id=inquiry_id).count() == 0

@@ -336,6 +336,19 @@
                           and current_user.role|lower in ["buyer", "seller"]
                           and current_user.id != car.seller_id %}
 
+                    <!-- REQUEST A VEHICLE VIEWING -->
+                    <form method="POST"
+                          action="{{ url_for('cars.request_vehicle_viewing', car_id=car.id) }}"
+                          class="mb-3">
+                        {% if csrf_token is defined %}
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        {% endif %}
+                        <button type="submit" class="btn btn-dark w-100">
+                            <i class="bi bi-calendar-check"></i>
+                            Request a vehicle viewing
+                        </button>
+                    </form>
+
                     <!-- IN-SITE MESSAGING -->
                     <form
                         method="POST"
@@ -377,6 +390,12 @@
                        class="btn btn-dark w-100">
                         <i class="bi bi-box-arrow-in-right"></i>
                         Login to Contact Seller
+                    </a>
+
+                    <a href="{{ url_for('auth.login') }}"
+                       class="btn btn-outline-dark w-100 mt-2">
+                        <i class="bi bi-calendar-check"></i>
+                        Login to request a viewing
                     </a>
 
                     {% elif current_user.id == car.seller_id %}

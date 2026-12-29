@@ -366,7 +366,7 @@
             {% endif %}
 
             {% if current_user.id == inquiry.buyer_id and not active_appointment and inquiry.status not in ['Completed', 'Closed'] %}
-                <form method="POST" action="{{ url_for('chat.manage_viewing_appointment', inquiry_id=inquiry.id) }}" class="bg-white border rounded-3 p-3 viewing-request-form" id="viewingRequestForm">
+                <form method="POST" action="{{ url_for('chat.manage_viewing_appointment', inquiry_id=inquiry.id) }}" class="bg-white border rounded-3 p-3 viewing-request-form" id="viewingRequestForm" data-now-nairobi="{{ now_nairobi.strftime('%Y-%m-%dT%H:%M') }}">
                     <input type="hidden" name="action" value="request">
                     <input type="hidden" name="starts_at" id="viewingStartsAt">
                     <div class="mb-3">
@@ -497,11 +497,12 @@
         const viewingTime = document.getElementById("viewingTime");
         const viewingStartsAt = document.getElementById("viewingStartsAt");
         const viewingDateError = document.getElementById("viewingDateError");
+        const currentNairobiDateTime = viewingRequestForm ? viewingRequestForm.dataset.nowNairobi : "";
 
         if (viewingRequestForm && viewingDate && viewingTime && viewingStartsAt) {
             viewingRequestForm.addEventListener("submit", function (event) {
-                const selectedDateTime = new Date(viewingDate.value + "T" + viewingTime.value);
-                if (!viewingDate.value || !viewingTime.value || Number.isNaN(selectedDateTime.getTime()) || selectedDateTime <= new Date()) {
+                const selectedDateTime = viewingDate.value + "T" + viewingTime.value;
+                if (!viewingDate.value || !viewingTime.value || (currentNairobiDateTime && selectedDateTime <= currentNairobiDateTime)) {
                     event.preventDefault();
                     if (viewingDateError) viewingDateError.classList.remove("d-none");
                     return;

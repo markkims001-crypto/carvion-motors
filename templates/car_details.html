@@ -238,6 +238,31 @@
                         {% endif %}
 
                     </div>
+
+                    {% if car.seller_id and current_user.is_authenticated and current_user.id != car.seller_id and current_user.role|lower == "buyer" %}
+                    <div class="border-top mt-4 pt-4">
+                        <h5 class="fw-bold mb-2">Vehicle viewing</h5>
+                        <p class="text-muted mb-3">Arrange a convenient time to view this vehicle with the seller.</p>
+                        <form method="POST" action="{{ url_for('cars.request_vehicle_viewing', car_id=car.id) }}">
+                            {% if csrf_token is defined %}
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            {% endif %}
+                            <button type="submit" class="btn btn-dark">
+                                <i class="bi bi-calendar-check"></i>
+                                Request a vehicle viewing
+                            </button>
+                        </form>
+                    </div>
+                    {% elif not current_user.is_authenticated %}
+                    <div class="border-top mt-4 pt-4">
+                        <h5 class="fw-bold mb-2">Vehicle viewing</h5>
+                        <p class="text-muted mb-3">Log in as a buyer to arrange a time to view this vehicle.</p>
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-dark">
+                            <i class="bi bi-calendar-check"></i>
+                            Login to request a viewing
+                        </a>
+                    </div>
+                    {% endif %}
                 </div>
             </div>
 

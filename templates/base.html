@@ -235,7 +235,16 @@
             html { scroll-behavior: auto; }
             *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
         }
-        .vehicle-title { font-size: 19px !important; line-height: 1.3 !important; }
+        /* Keep vehicle-name typography identical across marketplace and account pages. */
+        .site-main h3.vehicle-title,
+        .site-main h3.car-name,
+        .vehicle-title,
+        .car-name {
+            font-size: 19px !important;
+            line-height: 1.3 !important;
+            font-weight: 750 !important;
+            letter-spacing: -0.45px !important;
+        }
     </style>
 </head>
 <body>

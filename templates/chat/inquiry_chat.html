@@ -217,6 +217,14 @@
     .send-button { min-height: 52px; border-radius: 12px; padding: 0 26px; background: #fbbf24; color: #111827; font-weight: 800; box-shadow: 0 4px 12px rgba(217,160,20,.2); }
     .send-button:hover { background: #f59e0b; color: #111827; }
     .viewing-request-form { border: 1px solid #f0d58a !important; box-shadow: 0 5px 18px rgba(180,130,20,.07) !important; }
+    .viewing-action-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+    .viewing-action-grid > form { min-width: 0; margin: 0; }
+    .viewing-action-grid > form:not(.viewing-action-form) { display: flex; }
+    .viewing-action-grid > form:not(.viewing-action-form) button { width: 100%; min-height: 44px; }
+    .viewing-action-form { display: flex; flex-direction: column; gap: 7px; }
+    .viewing-action-form input[type="datetime-local"] { width: 100%; min-width: 0; min-height: 38px; }
+    .viewing-action-form button { width: 100%; min-height: 44px; white-space: normal; }
+    .viewing-action-grid .btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; }
     @media (max-width: 600px) {
         .chat-page { margin: 12px auto 26px; padding: 0 8px; }
         .chat-card { border-radius: 16px; }
@@ -227,6 +235,8 @@
         .chat-compose { padding: 16px; }
         .chat-compose form { align-items: stretch; }
         .send-button { padding: 0 17px; min-height: 48px; }
+        .viewing-action-grid { grid-template-columns: 1fr; gap: 9px; }
+        .viewing-action-grid > form:not(.viewing-action-form) button, .viewing-action-form button { min-height: 46px; }
     }
 
     @media (max-width: 600px) {
@@ -384,14 +394,14 @@
                         </div>
 
                         {% if active_appointment and appointment.id == active_appointment.id %}
-                            <div class="d-flex flex-wrap gap-2 mt-3">
+                            <div class="viewing-action-grid mt-3">
                                 {% if appointment.status == 'Pending' and current_user.id == inquiry.seller_id %}
                                     <form method="POST" action="{{ url_for('chat.manage_viewing_appointment', inquiry_id=inquiry.id) }}">
                                         <input type="hidden" name="action" value="accept">
                                         <input type="hidden" name="appointment_id" value="{{ appointment.id }}">
                                         <button type="submit" class="btn btn-sm btn-dark">Accept requested time</button>
                                     </form>
-                                    <form method="POST" action="{{ url_for('chat.manage_viewing_appointment', inquiry_id=inquiry.id) }}" class="d-flex flex-wrap gap-2 align-items-center">
+                                    <form method="POST" action="{{ url_for('chat.manage_viewing_appointment', inquiry_id=inquiry.id) }}" class="viewing-action-form">
                                         <input type="hidden" name="action" value="counter">
                                         <input type="hidden" name="appointment_id" value="{{ appointment.id }}">
                                         <input type="datetime-local" name="counter_at" class="form-control form-control-sm" min="{{ now_nairobi.strftime('%Y-%m-%dT%H:%M') }}" required aria-label="Suggest another viewing time">

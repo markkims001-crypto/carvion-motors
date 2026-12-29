@@ -10,8 +10,12 @@ from flask import (
 )
 
 from flask_login import login_required, current_user
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 from extensions import db, utcnow
+
+from appointment_models import ViewingAppointment
 
 from models import (
     User,
@@ -34,6 +38,23 @@ chat = Blueprint("chat", __name__)
 # ============================================================
 # HELPERS
 # ============================================================
+
+def to_nairobi_datetime(value):
+    """Interpret stored naive timestamps as UTC and display in Kenya time."""
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(ZoneInfo("Africa/Nairobi"))
+
+
+def parse_nairobi_datetime(value):
+    """Parse a datetime-local form value submitted in Kenya local time."""
+    parsed = datetime.strptime(value, "%Y-%m-%dT%H:%M")
+    return parsed.replace(tzinfo=ZoneInfo("Africa/Nairobi")).astimezone(
+        timezone.utc
+    ).replace(tzinfo=None)
+
 
 def normalized_role(user):
     """Return a normalized role for consistent permission checks."""
@@ -274,10 +295,21 @@ def inquiry_chat(inquiry_id):
         )
         return redirect(url_for("cars.all_cars"))
 
+    appointments = ViewingAppointment.query.filter_by(inquiry_id=inquiry.id).order_by(
+        ViewingAppointment.created_at.desc(), ViewingAppointment.id.desc()
+    ).all()
+    active_appointment = next(
+        (item for item in appointments if item.status in ("Pending", "Reschedule proposed", "Confirmed")),
+        None,
+    )
     return render_template(
         "chat/inquiry_chat.html",
         inquiry=inquiry,
         messages=messages,
+        appointments=appointments,
+        active_appointment=active_appointment,
+        to_nairobi_datetime=to_nairobi_datetime,
+        now_nairobi=datetime.now(ZoneInfo("Africa/Nairobi")),
     )
 
 
@@ -432,6 +464,119 @@ def start_car_chat(car_id):
         return redirect(
             url_for("cars.car_details", car_id=car.id)
         )
+
+
+# ============================================================
+# BUYER / SELLER VIEWING APPOINTMENTS
+# ============================================================
+
+@chat.route("/chat/inquiry/<int:inquiry_id>/appointment", methods=["POST"])
+@login_required
+def manage_viewing_appointment(inquiry_id):
+    inquiry = db.session.get(Inquiry, inquiry_id)
+    if inquiry is None:
+        flash("Inquiry not found.", "danger")
+        return redirect(url_for("cars.all_cars"))
+    if current_user.id not in (inquiry.buyer_id, inquiry.seller_id):
+        flash("You are not authorized to manage this viewing.", "danger")
+        return redirect(url_for("cars.all_cars"))
+    if inquiry.status in ("Completed", "Closed"):
+        flash("This enquiry is closed. Viewing appointments are disabled.", "warning")
+        return redirect(url_for("chat.inquiry_chat", inquiry_id=inquiry.id))
+
+    action = (request.form.get("action") or "").strip()
+    is_buyer = current_user.id == inquiry.buyer_id
+    other_user_id = inquiry.seller_id if is_buyer else inquiry.buyer_id
+    active_statuses = ("Pending", "Reschedule proposed", "Confirmed")
+
+    try:
+        if action == "request":
+            if not is_buyer:
+                raise PermissionError("Only the buyer can request the initial viewing.")
+            existing = ViewingAppointment.query.filter(
+                ViewingAppointment.inquiry_id == inquiry.id,
+                ViewingAppointment.status.in_(active_statuses),
+            ).first()
+            if existing:
+                raise ValueError("There is already an active viewing appointment for this enquiry.")
+            starts_at = parse_nairobi_datetime(request.form.get("starts_at", ""))
+            if starts_at <= utcnow():
+                raise ValueError("Choose a viewing time in the future.")
+            appointment = ViewingAppointment(
+                inquiry_id=inquiry.id,
+                requested_by_id=current_user.id,
+                starts_at=starts_at,
+                status="Pending",
+            )
+            db.session.add(appointment)
+            inquiry.status = "Viewing requested"
+            notification_title = "New viewing request"
+            notification_message = f"{current_user.name} requested to view the {inquiry.car.brand} {inquiry.car.model}."
+        else:
+            try:
+                appointment_id = int(request.form.get("appointment_id", ""))
+            except (TypeError, ValueError):
+                raise ValueError("Select a valid viewing appointment.")
+            appointment = ViewingAppointment.query.filter_by(
+                id=appointment_id, inquiry_id=inquiry.id
+            ).first()
+            if appointment is None:
+                raise ValueError("Viewing appointment not found.")
+
+            if action == "accept":
+                if is_buyer or appointment.status != "Pending":
+                    raise PermissionError("Only the seller can accept a pending viewing request.")
+                appointment.status = "Confirmed"
+                inquiry.status = "Viewing scheduled"
+                notification_title = "Viewing confirmed"
+                notification_message = f"{current_user.name} confirmed your vehicle viewing."
+            elif action == "counter":
+                if is_buyer or appointment.status != "Pending":
+                    raise PermissionError("Only the seller can suggest another time for a pending request.")
+                counter_at = parse_nairobi_datetime(request.form.get("counter_at", ""))
+                if counter_at <= utcnow():
+                    raise ValueError("Choose a suggested time in the future.")
+                appointment.counterproposed_at = counter_at
+                appointment.counterproposed_by_id = current_user.id
+                appointment.status = "Reschedule proposed"
+                notification_title = "New viewing time suggested"
+                notification_message = f"{current_user.name} suggested a different time for your viewing."
+            elif action == "accept_counter":
+                if not is_buyer or appointment.status != "Reschedule proposed" or not appointment.counterproposed_at:
+                    raise PermissionError("There is no seller time suggestion available to accept.")
+                appointment.starts_at = appointment.counterproposed_at
+                appointment.status = "Confirmed"
+                inquiry.status = "Viewing scheduled"
+                notification_title = "Suggested viewing time accepted"
+                notification_message = f"{current_user.name} accepted your suggested viewing time."
+            elif action == "cancel":
+                if appointment.status not in active_statuses:
+                    raise ValueError("This viewing is no longer active.")
+                appointment.status = "Cancelled"
+                inquiry.status = "Awaiting seller" if is_buyer else "Awaiting buyer"
+                notification_title = "Viewing cancelled"
+                notification_message = f"{current_user.name} cancelled the vehicle viewing arrangement."
+            else:
+                raise ValueError("Choose a valid viewing action.")
+
+        appointment.updated_at = utcnow()
+        db.session.add(Notification(
+            user_id=other_user_id,
+            car_id=inquiry.car_id,
+            title=notification_title,
+            message=notification_message,
+            notification_type="inquiry",
+            is_read=False,
+        ))
+        db.session.commit()
+        flash("Viewing appointment updated successfully.", "success")
+    except (PermissionError, ValueError) as error:
+        db.session.rollback()
+        flash(str(error), "warning")
+    except Exception as error:
+        safe_flash_error("We could not update the viewing appointment. Please try again.", error)
+
+    return redirect(url_for("chat.inquiry_chat", inquiry_id=inquiry.id))
 
 
 # ============================================================

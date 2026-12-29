@@ -1172,3 +1172,178 @@ def test_closed_enquiry_rejects_new_messages():
 
     with app.app_context():
         assert InquiryMessage.query.filter_by(inquiry_id=inquiry_id).count() == 0
+
+
+def _create_viewing_test_inquiry():
+    buyer, car = _create_inquiry_test_users_and_car("Approved")
+    seller = User.query.filter_by(email="seller@example.test").one()
+    inquiry = Inquiry(
+        car_id=car.id, buyer_id=buyer.id, seller_id=seller.id, status="Open"
+    )
+    db.session.add(inquiry)
+    db.session.commit()
+    return buyer.id, seller.id, inquiry.id
+
+
+def _future_kenya_datetime(days=1):
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    return (datetime.now(ZoneInfo("Africa/Nairobi")) + timedelta(days=days)).strftime(
+        "%Y-%m-%dT%H:%M"
+    )
+
+
+def test_buyer_can_request_and_seller_can_confirm_viewing():
+    from appointment_models import ViewingAppointment
+    app = make_test_app()
+    app.config.update(WTF_CSRF_ENABLED=False)
+    with app.app_context():
+        buyer_id, seller_id, inquiry_id = _create_viewing_test_inquiry()
+
+    with app.test_client() as client:
+        _login_test_user(client, buyer_id)
+        response = client.post(
+            f"/chat/inquiry/{inquiry_id}/appointment",
+            data={"action": "request", "starts_at": _future_kenya_datetime()},
+        )
+        assert response.status_code == 302
+
+    with app.app_context():
+        appointment = ViewingAppointment.query.filter_by(inquiry_id=inquiry_id).one()
+        appointment_id = appointment.id
+        assert appointment.status == "Pending"
+        assert db.session.get(Inquiry, inquiry_id).status == "Viewing requested"
+
+    with app.test_client() as client:
+        _login_test_user(client, seller_id)
+        response = client.post(
+            f"/chat/inquiry/{inquiry_id}/appointment",
+            data={"action": "accept", "appointment_id": appointment_id},
+        )
+        assert response.status_code == 302
+
+    with app.app_context():
+        appointment = db.session.get(ViewingAppointment, appointment_id)
+        assert appointment.status == "Confirmed"
+        assert db.session.get(Inquiry, inquiry_id).status == "Viewing scheduled"
+
+
+def test_seller_can_counterpropose_and_buyer_can_accept_new_time():
+    from appointment_models import ViewingAppointment
+    app = make_test_app()
+    app.config.update(WTF_CSRF_ENABLED=False)
+    with app.app_context():
+        buyer_id, seller_id, inquiry_id = _create_viewing_test_inquiry()
+
+    with app.test_client() as client:
+        _login_test_user(client, buyer_id)
+        client.post(
+            f"/chat/inquiry/{inquiry_id}/appointment",
+            data={"action": "request", "starts_at": _future_kenya_datetime(1)},
+        )
+
+    with app.app_context():
+        appointment_id = ViewingAppointment.query.filter_by(inquiry_id=inquiry_id).one().id
+
+    with app.test_client() as client:
+        _login_test_user(client, seller_id)
+        response = client.post(
+            f"/chat/inquiry/{inquiry_id}/appointment",
+            data={
+                "action": "counter",
+                "appointment_id": appointment_id,
+                "counter_at": _future_kenya_datetime(2),
+            },
+        )
+        assert response.status_code == 302
+
+    with app.app_context():
+        appointment = db.session.get(ViewingAppointment, appointment_id)
+        assert appointment.status == "Reschedule proposed"
+        assert appointment.counterproposed_at is not None
+
+    with app.test_client() as client:
+        _login_test_user(client, buyer_id)
+        response = client.post(
+            f"/chat/inquiry/{inquiry_id}/appointment",
+            data={"action": "accept_counter", "appointment_id": appointment_id},
+        )
+        assert response.status_code == 302
+
+    with app.app_context():
+        appointment = db.session.get(ViewingAppointment, appointment_id)
+        assert appointment.status == "Confirmed"
+        assert appointment.starts_at == appointment.counterproposed_at
+
+
+def test_viewing_request_rejects_past_time_and_unrelated_users():
+    from appointment_models import ViewingAppointment
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    app = make_test_app()
+    app.config.update(WTF_CSRF_ENABLED=False)
+    with app.app_context():
+        buyer_id, seller_id, inquiry_id = _create_viewing_test_inquiry()
+        stranger = User(
+            name="Unrelated User", email="viewing-stranger@example.test",
+            phone="0700000099", password="test-password", role="buyer",
+        )
+        db.session.add(stranger)
+        db.session.commit()
+        stranger_id = stranger.id
+
+    past = (datetime.now(ZoneInfo("Africa/Nairobi")) - timedelta(days=1)).strftime(
+        "%Y-%m-%dT%H:%M"
+    )
+    with app.test_client() as client:
+        _login_test_user(client, buyer_id)
+        client.post(
+            f"/chat/inquiry/{inquiry_id}/appointment",
+            data={"action": "request", "starts_at": past},
+        )
+
+    with app.app_context():
+        assert ViewingAppointment.query.filter_by(inquiry_id=inquiry_id).count() == 0
+
+    with app.test_client() as client:
+        _login_test_user(client, stranger_id)
+        response = client.post(
+            f"/chat/inquiry/{inquiry_id}/appointment",
+            data={"action": "request", "starts_at": _future_kenya_datetime()},
+        )
+        assert response.status_code == 302
+
+    with app.app_context():
+        assert ViewingAppointment.query.filter_by(inquiry_id=inquiry_id).count() == 0
+
+
+def test_buyer_can_cancel_pending_viewing_and_seller_is_notified():
+    from appointment_models import ViewingAppointment
+    from models import Notification
+    app = make_test_app()
+    app.config.update(WTF_CSRF_ENABLED=False)
+    with app.app_context():
+        buyer_id, seller_id, inquiry_id = _create_viewing_test_inquiry()
+
+    with app.test_client() as client:
+        _login_test_user(client, buyer_id)
+        client.post(
+            f"/chat/inquiry/{inquiry_id}/appointment",
+            data={"action": "request", "starts_at": _future_kenya_datetime()},
+        )
+
+    with app.app_context():
+        appointment_id = ViewingAppointment.query.filter_by(inquiry_id=inquiry_id).one().id
+
+    with app.test_client() as client:
+        _login_test_user(client, buyer_id)
+        response = client.post(
+            f"/chat/inquiry/{inquiry_id}/appointment",
+            data={"action": "cancel", "appointment_id": appointment_id},
+        )
+        assert response.status_code == 302
+
+    with app.app_context():
+        assert db.session.get(ViewingAppointment, appointment_id).status == "Cancelled"
+        notice = Notification.query.filter_by(user_id=seller_id, title="Viewing cancelled").one()
+        assert "cancelled" in notice.message.lower()

@@ -249,56 +249,62 @@
         </div>
 
         <!-- Enquiry progress -->
-        <div class="px-4 py-3 border-bottom bg-white">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-                <div>
-                    <div class="small text-muted mb-1">ENQUIRY STATUS</div>
+        <section class="px-4 py-4 border-bottom bg-white" aria-labelledby="enquiryProgressHeading">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                <div class="flex-grow-1">
+                    <h5 id="enquiryProgressHeading" class="mb-1">Enquiry progress</h5>
+                    <p class="small text-muted mb-2">This shows where things stand with this vehicle. Update it when the situation changes so the other person knows what is happening.</p>
                     {% set status = inquiry.status or 'Open' %}
-                    {% if status in ['Completed', 'Closed'] %}
-                        <span class="badge rounded-pill text-bg-secondary px-3 py-2">{{ status }}</span>
-                    {% elif status == 'Viewing scheduled' %}
-                        <span class="badge rounded-pill text-bg-success px-3 py-2">{{ status }}</span>
-                    {% elif status == 'Negotiating' %}
-                        <span class="badge rounded-pill text-bg-warning px-3 py-2">{{ status }}</span>
-                    {% elif status == 'Awaiting seller' %}
-                        <span class="badge rounded-pill text-bg-primary px-3 py-2">{{ status }}</span>
-                    {% elif status == 'Awaiting buyer' %}
-                        <span class="badge rounded-pill text-bg-info px-3 py-2">{{ status }}</span>
-                    {% elif status == 'Viewing requested' %}
-                        <span class="badge rounded-pill text-bg-primary px-3 py-2">{{ status }}</span>
-                    {% else %}
-                        <span class="badge rounded-pill text-bg-secondary px-3 py-2">{{ status }}</span>
-                    {% endif %}
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span class="small text-muted">Current status:</span>
+                        {% if status in ['Completed', 'Closed'] %}
+                            <span class="badge rounded-pill text-bg-secondary px-3 py-2">{{ status }}</span>
+                        {% elif status == 'Viewing scheduled' %}
+                            <span class="badge rounded-pill text-bg-success px-3 py-2">{{ status }}</span>
+                        {% elif status == 'Negotiating' %}
+                            <span class="badge rounded-pill text-bg-warning px-3 py-2">{{ status }}</span>
+                        {% elif status == 'Awaiting seller' %}
+                            <span class="badge rounded-pill text-bg-primary px-3 py-2">{{ status }}</span>
+                        {% elif status == 'Awaiting buyer' %}
+                            <span class="badge rounded-pill text-bg-info px-3 py-2">{{ status }}</span>
+                        {% elif status == 'Viewing requested' %}
+                            <span class="badge rounded-pill text-bg-primary px-3 py-2">{{ status }}</span>
+                        {% else %}
+                            <span class="badge rounded-pill text-bg-secondary px-3 py-2">{{ status }}</span>
+                        {% endif %}
+                    </div>
                 </div>
 
                 {% if status not in ['Completed', 'Closed'] %}
                     <form method="POST"
                           action="{{ url_for('chat.update_inquiry_status', inquiry_id=inquiry.id) }}"
-                          class="d-flex flex-wrap align-items-center gap-2">
-                        <label for="inquiryStatus" class="small text-muted mb-0">Update stage</label>
-                        <select class="form-select form-select-sm"
-                                id="inquiryStatus"
-                                name="status"
-                                required
-                                style="min-width: 175px;">
-                            <option value="" selected disabled>Choose status</option>
-                            {% if current_user.id == inquiry.buyer_id %}
-                                <option value="Viewing requested">Request a viewing</option>
-                                <option value="Closed">Close enquiry</option>
-                            {% else %}
-                                <option value="Viewing scheduled">Viewing scheduled</option>
-                                <option value="Negotiating">Negotiating</option>
-                                <option value="Completed">Sale completed</option>
-                                <option value="Closed">Close enquiry</option>
-                            {% endif %}
-                        </select>
-                        <button type="submit" class="btn btn-sm btn-outline-dark">Update</button>
+                          class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-end gap-2"
+                          style="min-width: min(100%, 330px);">
+                        <div class="flex-grow-1">
+                            <label for="inquiryStatus" class="form-label small fw-semibold mb-1">Change enquiry status</label>
+                            <select class="form-select"
+                                    id="inquiryStatus"
+                                    name="status"
+                                    required>
+                                <option value="" selected disabled>Select what happens next</option>
+                                {% if current_user.id == inquiry.buyer_id %}
+                                    <option value="Viewing requested">I would like to view the vehicle</option>
+                                    <option value="Closed">Close this enquiry</option>
+                                {% else %}
+                                    <option value="Viewing scheduled">Viewing has been arranged</option>
+                                    <option value="Negotiating">We are negotiating</option>
+                                    <option value="Completed">The vehicle has been sold</option>
+                                    <option value="Closed">Close this enquiry</option>
+                                {% endif %}
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-dark text-nowrap">Save status</button>
                     </form>
                 {% else %}
-                    <small class="text-muted">This enquiry has been closed.</small>
+                    <div class="small text-muted align-self-center">This enquiry is {{ status|lower }}. No further status changes are available.</div>
                 {% endif %}
             </div>
-        </div>
+        </section>
 
         <!-- Viewing appointments -->
         <div class="px-4 py-4 border-bottom bg-light">

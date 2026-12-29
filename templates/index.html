@@ -306,7 +306,7 @@
                     {% endif %}
                 </a>
                 <div class="vehicle-info">
-                    <h3>{{ car.year }} {{ car.brand }} {{ car.model }}</h3>
+                    <h3 class="vehicle-title">{{ car.year }} {{ car.brand }} {{ car.model }}</h3>
                     <div class="vehicle-meta">{{ car.location }}{% if car.mileage is not none %} · {{ "{:,}".format(car.mileage) }} km{% endif %}</div>
                     <div class="vehicle-price">KSh {{ "{:,.0f}".format(car.price) }}</div>
                     <a class="button button-primary" href="{{ url_for('cars.car_details', car_id=car.id) }}">View Vehicle Details <span aria-hidden="true">→</span></a>

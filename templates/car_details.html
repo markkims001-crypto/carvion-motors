@@ -315,7 +315,7 @@
                     {% endif %}
 
                     {% if current_user.is_authenticated
-                          and current_user.role|lower == "buyer"
+                          and current_user.role|lower in ["buyer", "seller"]
                           and current_user.id != car.seller_id %}
 
                     <!-- REQUEST A VEHICLE VIEWING -->
@@ -386,10 +386,10 @@
                         This is your vehicle listing.
                     </div>
 
-                    {% elif current_user.role|lower != "buyer" %}
+                    {% elif current_user.role|lower not in ["buyer", "seller"] %}
 
                     <div class="alert alert-info mb-0 mt-3">
-                        Only buyer accounts can send seller inquiries.
+                        Your account cannot send seller inquiries or request viewings.
                     </div>
 
                     {% endif %}

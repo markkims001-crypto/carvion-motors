@@ -186,6 +186,7 @@ def test_seller_can_mark_owned_vehicle_sold_and_public_can_still_view_it():
         login(client, seller_id)
         response = client.post(f"/analytics/car/{car_id}/sold")
         assert response.status_code == 302
+        assert response.headers["Location"].endswith("/seller/dashboard")
 
     with app.app_context():
         assert db.session.get(Car, car_id).status == "Sold"
@@ -235,6 +236,7 @@ def test_seller_can_restore_sold_vehicle_to_active_listings():
         login(client, seller_id)
         response = client.post(f"/analytics/car/{car_id}/restore")
         assert response.status_code == 302
+        assert response.headers["Location"].endswith("/seller/dashboard")
 
     with app.app_context():
         assert db.session.get(Car, car_id).status == "Approved"

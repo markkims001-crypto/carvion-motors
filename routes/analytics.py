@@ -117,7 +117,8 @@ def mark_sold(car_id):
             "but is removed from active search results.",
             "success",
         )
-    return redirect(url_for("analytics.dashboard"))
+    destination = "cars.seller_dashboard" if role == "seller" else "analytics.dashboard"
+    return redirect(url_for(destination))
 
 
 @analytics.route("/car/<int:car_id>/restore", methods=["POST"])
@@ -142,4 +143,5 @@ def restore_listing(car_id):
         car.status = "Approved"
         db.session.commit()
         flash("Vehicle restored to active listings.", "success")
-    return redirect(url_for("analytics.dashboard"))
+    destination = "cars.seller_dashboard" if role == "seller" else "analytics.dashboard"
+    return redirect(url_for(destination))

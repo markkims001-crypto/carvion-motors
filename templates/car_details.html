@@ -543,7 +543,7 @@
 
     const pageUrl = window.location.href;
     const title = document.title;
-    const text = {{ (car.brand|lower ~ " " ~ car.model|lower ~ " — KSh " ~ "{:,.0f}".format(car.price) ~ " on Carvion Cars by Carvion Motors")|tojson }};
+    const text = {{ ((car.brand|lower) ~ " " ~ (car.model|lower) ~ " — KSh " ~ "{:,.0f}".format(car.price) ~ " on Carvion Cars by Carvion Motors")|tojson }};
 
     whatsappButton.href = "https://wa.me/?text=" + encodeURIComponent(text + " " + pageUrl);
 

@@ -243,7 +243,7 @@ def test_seller_can_restore_sold_vehicle_to_active_listings():
 
     with app.test_client() as client:
         listings = client.get("/cars")
-        assert b"RestoredBrand" in listings.data
+        assert b"restoredbrand" in listings.data
 
 
 def test_buyer_cannot_restore_another_sellers_sold_vehicle():

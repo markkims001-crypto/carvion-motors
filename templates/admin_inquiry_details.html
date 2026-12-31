@@ -21,8 +21,8 @@
         <div class="card-body">
 
             <h5>
-                {{ inquiry.car.brand }}
-                {{ inquiry.car.model }}
+                {{ inquiry.car.brand|lower }}
+                {{ inquiry.car.model|lower }}
                 {{ inquiry.car.year }}
             </h5>
 

@@ -50,7 +50,7 @@
     <img
         src="{{ car.images[0].filename }}"
         class="card-img-top car-card-image" loading="lazy"
-        alt="{{ car.brand }} {{ car.model }}">
+        alt="{{ car.brand|lower }} {{ car.model|lower }}">
 
     {% else %}
 
@@ -68,7 +68,7 @@
     <div class="card-body">
 
         <h3 class="vehicle-title">
-            {{ car.brand }} {{ car.model }}
+            {{ car.brand|lower }} {{ car.model|lower }}
         </h3>
 
 

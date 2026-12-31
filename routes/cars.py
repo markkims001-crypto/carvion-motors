@@ -303,7 +303,13 @@ def all_cars():
             Car.created_at.desc()
         )
 
-    cars_list = query.all()
+    page = max(1, request.args.get("page", 1, type=int) or 1)
+    per_page = 12
+    pagination = query.paginate(page=page, per_page=per_page, error_out=False)
+    if pagination.pages and page > pagination.pages:
+        page = pagination.pages
+        pagination = query.paginate(page=page, per_page=per_page, error_out=False)
+    cars_list = pagination.items
 
     favorite_ids = set()
     compare_ids = set()
@@ -327,6 +333,7 @@ def all_cars():
     return render_template(
         "cars.html",
         cars=cars_list,
+        pagination=pagination,
         favorite_ids=favorite_ids,
         compare_ids=compare_ids,
         search={

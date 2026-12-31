@@ -97,8 +97,8 @@
 
                                     <h5 class="mb-2 vehicle-title">
                                         {% if inquiry.car %}
-                                            {{ inquiry.car.brand }}
-                                            {{ inquiry.car.model }}
+                                            {{ inquiry.car.brand|lower }}
+                                            {{ inquiry.car.model|lower }}
                                             {% if inquiry.car.year %}
                                                 ({{ inquiry.car.year }})
                                             {% endif %}

@@ -1347,3 +1347,62 @@ def test_buyer_can_cancel_pending_viewing_and_seller_is_notified():
         assert db.session.get(ViewingAppointment, appointment_id).status == "Cancelled"
         notice = Notification.query.filter_by(user_id=seller_id, title="Viewing cancelled").one()
         assert "cancelled" in notice.message.lower()
+
+
+
+def test_marketplace_paginates_and_preserves_active_filters():
+    app = make_test_app()
+    with app.app_context():
+        seller = User(
+            name="Pagination Seller",
+            email="pagination-seller@example.test",
+            phone="254700000091",
+            password="test-password",
+            role="seller",
+        )
+        db.session.add(seller)
+        db.session.flush()
+        for index in range(13):
+            db.session.add(Car(
+                registration_number=f"PAGINATION-{index:02d}",
+                seller_id=seller.id,
+                brand="Toyota",
+                model=f"Corolla {index}",
+                year=2020 + (index % 5),
+                price=1000000 + index,
+                mileage=20000 + index,
+                fuel="Petrol",
+                transmission="Automatic",
+                location="Nairobi",
+                status="Approved",
+            ))
+        db.session.commit()
+
+    with app.test_client() as client:
+        first_page = client.get("/cars?brand=Toyota&sort=oldest")
+        assert first_page.status_code == 200
+        assert first_page.data.count(b'class="card car-card h-100"') == 12
+        assert b"Showing 1" in first_page.data
+        assert b"page=2" in first_page.data
+
+        second_page = client.get("/cars?brand=Toyota&sort=oldest&page=2")
+        assert second_page.status_code == 200
+        assert second_page.data.count(b'class="card car-card h-100"') == 1
+        assert b"Showing 13" in second_page.data
+        assert b"brand=Toyota" in second_page.data
+
+        out_of_range = client.get("/cars?brand=Toyota&page=99")
+        assert out_of_range.status_code == 200
+        assert out_of_range.data.count(b'class="card car-card h-100"') == 1
+
+
+def test_homepage_includes_large_social_preview_metadata():
+    app = make_test_app()
+    with app.test_client() as client:
+        response = client.get("/")
+        assert response.status_code == 200
+        assert b'name="twitter:card" content="summary_large_image"' in response.data
+        assert b'property="og:image"' in response.data
+        image = client.get("/static/images/carvion-social-share.svg")
+        assert image.status_code == 200
+        assert image.mimetype == "image/svg+xml"

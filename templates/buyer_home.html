@@ -24,8 +24,8 @@
 
     <div class="card-header bg-dark text-white vehicle-title">
 
-        {{ inquiry.car.brand }}
-        {{ inquiry.car.model }}
+        {{ inquiry.car.brand|lower }}
+        {{ inquiry.car.model|lower }}
         ({{ inquiry.car.year }})
 
     </div>

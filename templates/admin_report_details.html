@@ -23,7 +23,7 @@
 
             {% if report.car %}
                 <p class="mb-1">
-                    <strong>{{ report.car.brand }} {{ report.car.model }}</strong>
+                    <strong>{{ report.car.brand|lower }} {{ report.car.model|lower }}</strong>
                 </p>
 
                 <p class="text-muted">

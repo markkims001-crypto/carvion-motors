@@ -325,7 +325,7 @@
                         {% endif %}
 
                     <a
-                        href="https://wa.me/{{ whatsapp_phone }}?text={{ ('Hello, I am interested in your ' ~ car.brand ~ ' ' ~ car.model ~ ' listed on Carvion Cars, part of Carvion Motors.')|urlencode }}"
+                        href="https://wa.me/{{ whatsapp_phone }}?text={{ ('Hello, I am interested in your ' ~ (car.brand|lower) ~ ' ' ~ (car.model|lower) ~ ' listed on Carvion Cars, part of Carvion Motors.')|urlencode }}"
                         target="_blank"
                         rel="noopener noreferrer"
                         class="btn btn-success w-100 mb-3">

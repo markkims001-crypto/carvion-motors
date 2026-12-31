@@ -235,6 +235,14 @@
                                         {% if search.fuel == "Electric" %}selected{% endif %}>
                                         Electric
                                     </option>
+                                    <option value="Plug-in Hybrid"
+                                        {% if search.fuel == "Plug-in Hybrid" %}selected{% endif %}>
+                                        Plug-in Hybrid
+                                    </option>
+                                    <option value="Other"
+                                        {% if search.fuel == "Other" %}selected{% endif %}>
+                                        Other
+                                    </option>
                                 </select>
                             </div>
 

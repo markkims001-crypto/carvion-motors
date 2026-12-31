@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">Carvion Motors — Find your next car in Kenya</title>
+  <desc id="desc">A premium dark and gold Carvion Motors social sharing graphic for the Kenyan car marketplace.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#101722"/>
+      <stop offset="1" stop-color="#202d3d"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f4b400"/>
+      <stop offset="1" stop-color="#ffda72"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#eeb42c" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#eeb42c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <circle cx="1000" cy="290" r="390" fill="url(#glow)"/>
+  <path d="M0 520H1200" stroke="#ffffff" stroke-opacity=".10"/>
+  <path d="M0 548H1200" stroke="#f4b400" stroke-opacity=".5" stroke-width="2"/>
+  <g fill="none" stroke="#ffffff" stroke-opacity=".08">
+    <path d="M720 0V630M820 0V630M920 0V630M1020 0V630M1120 0V630"/>
+    <path d="M700 100H1200M700 200H1200M700 300H1200M700 400H1200M700 500H1200"/>
+  </g>
+  <g transform="translate(78 94)">
+    <text x="0" y="0" fill="#f4b400" font-family="Arial,Helvetica,sans-serif" font-size="23" font-weight="700" letter-spacing="7">CAR MARKETPLACE • KENYA</text>
+    <text x="0" y="105" fill="#ffffff" font-family="Arial,Helvetica,sans-serif" font-size="74" font-weight="800" letter-spacing="-2">Find your next</text>
+    <text x="0" y="190" fill="url(#gold)" font-family="Arial,Helvetica,sans-serif" font-size="84" font-weight="800" letter-spacing="-3">car.</text>
+    <text x="4" y="250" fill="#d5dde7" font-family="Arial,Helvetica,sans-serif" font-size="25">Compare vehicles. Connect directly with</text>
+    <text x="4" y="287" fill="#d5dde7" font-family="Arial,Helvetica,sans-serif" font-size="25">sellers and dealerships across Kenya.</text>
+    <rect x="0" y="340" width="260" height="58" rx="10" fill="url(#gold)"/>
+    <text x="130" y="377" fill="#151b23" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="21" font-weight="800">CARVIONMOTORS.CO.KE</text>
+  </g>
+  <g transform="translate(700 275)">
+    <path d="M35 142L67 82Q78 60 105 54L240 34Q266 30 286 49L344 108L398 122Q416 128 416 150V183H18V157Q18 145 35 142Z" fill="#111923" stroke="url(#gold)" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M103 63L244 45Q262 42 276 56L317 105H76Z" fill="#9eabb9" fill-opacity=".22" stroke="#dce3eb" stroke-opacity=".55" stroke-width="3"/>
+    <path d="M214 48V105" stroke="#dce3eb" stroke-opacity=".45" stroke-width="3"/>
+    <path d="M28 143H410" stroke="#f4b400" stroke-width="5"/>
+    <circle cx="104" cy="183" r="34" fill="#0c1118" stroke="#e8edf3" stroke-width="7"/>
+    <circle cx="104" cy="183" r="12" fill="#f4b400"/>
+    <circle cx="337" cy="183" r="34" fill="#0c1118" stroke="#e8edf3" stroke-width="7"/>
+    <circle cx="337" cy="183" r="12" fill="#f4b400"/>
+    <path d="M385 133H411" stroke="#f4b400" stroke-width="8" stroke-linecap="round"/>
+  </g>
+  <text x="78" y="590" fill="#9caaba" font-family="Arial,Helvetica,sans-serif" font-size="17" letter-spacing="2">BUY • SELL • DISCOVER</text>
+</svg>

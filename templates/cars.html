@@ -389,6 +389,13 @@
         </div>
 
 
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <p class="text-muted small mb-0">
+                Showing {{ pagination.first }}–{{ pagination.last }} of {{ pagination.total }} vehicles
+            </p>
+            <p class="text-muted small mb-0">12 vehicles per page</p>
+        </div>
+
         <!-- CAR LISTINGS -->
         {% if cars %}
 
@@ -408,12 +415,12 @@
 
                             <a href="{{ url_for('cars.car_details', car_id=car.id) }}"
                                class="car-image-link"
-                               aria-label="View {{ car.brand }} {{ car.model }}">
+                               aria-label="View {{ car.brand|lower }} {{ car.model|lower }}">
 
                                 <img
                                     src="{{ first_image.filename }}"
                                     class="car-card-image"
-                                    alt="{{ car.year }} {{ car.brand }} {{ car.model }}"
+                                    alt="{{ car.year }} {{ car.brand|lower }} {{ car.model|lower }}"
                                     loading="lazy"
                                     decoding="async">
                             </a>
@@ -465,7 +472,7 @@
                         <div class="car-card-heading">
                             <div class="min-width-0">
                                 <h3 class="car-name vehicle-title">
-                                    {{ car.brand }} {{ car.model }}
+                                    {{ car.brand|lower }} {{ car.model|lower }}
                                 </h3>
                                 <p class="car-location">
                                     <span aria-hidden="true">📍</span>
@@ -549,6 +556,36 @@
             {% endfor %}
 
         </div>
+
+        {% if pagination.pages > 1 %}
+        <nav class="mt-4" aria-label="Marketplace pages">
+            <ul class="pagination justify-content-center flex-wrap">
+                <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                    {% if pagination.has_prev %}
+                    <a class="page-link" href="{{ url_for('cars.all_cars', page=pagination.prev_num, **search) }}" aria-label="Previous page">Previous</a>
+                    {% else %}
+                    <span class="page-link">Previous</span>
+                    {% endif %}
+                </li>
+                {% for page_number in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if page_number %}
+                    <li class="page-item {% if page_number == pagination.page %}active{% endif %}">
+                        <a class="page-link" href="{{ url_for('cars.all_cars', page=page_number, **search) }}" {% if page_number == pagination.page %}aria-current="page"{% endif %}>{{ page_number }}</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled" aria-hidden="true"><span class="page-link">…</span></li>
+                    {% endif %}
+                {% endfor %}
+                <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                    {% if pagination.has_next %}
+                    <a class="page-link" href="{{ url_for('cars.all_cars', page=pagination.next_num, **search) }}" aria-label="Next page">Next</a>
+                    {% else %}
+                    <span class="page-link">Next</span>
+                    {% endif %}
+                </li>
+            </ul>
+        </nav>
+        {% endif %}
 
         {% else %}
 

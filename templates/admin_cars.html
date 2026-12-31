@@ -98,7 +98,7 @@
 
                                 <img
                                     src="{{ car.images[0].filename }}"
-                                    alt="{{ car.brand }} {{ car.model }}"
+                                    alt="{{ car.brand|lower }} {{ car.model|lower }}"
                                     width="100"
                                     height="70"
                                     style="
@@ -130,8 +130,8 @@
                         <td>
 
                             <strong class="vehicle-title">
-                                {{ car.brand }}
-                                {{ car.model }}
+                                {{ car.brand|lower }}
+                                {{ car.model|lower }}
                             </strong>
 
                             <br>

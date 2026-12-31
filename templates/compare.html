@@ -70,7 +70,7 @@
 
 <th class="text-center vehicle-title">
 
-    {{ car.brand }} {{ car.model }}
+    {{ car.brand|lower }} {{ car.model|lower }}
 
 </th>
 
@@ -106,7 +106,7 @@
             object-fit:cover;
             border-radius:10px;
         "
-        alt="{{ car.brand }} {{ car.model }}">
+        alt="{{ car.brand|lower }} {{ car.model|lower }}">
 
     {% else %}
 
@@ -131,7 +131,7 @@
 {% for car in cars %}
 
 <td>
-    {{ car.brand }}
+    {{ car.brand|lower }}
 </td>
 
 {% endfor %}
@@ -149,7 +149,7 @@
 {% for car in cars %}
 
 <td>
-    {{ car.model }}
+    {{ car.model|lower }}
 </td>
 
 {% endfor %}

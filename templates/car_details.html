@@ -7,6 +7,9 @@
 
 {% endblock %}
 
+{% block meta_description %}{% set listing_summary = car.year|string ~ " " ~ car.brand ~ " " ~ car.model ~ " for sale in " ~ (car.location or "Kenya") ~ " for KSh " ~ "{:,.0f}".format(car.price) ~ ". " ~ (car.description|default("", true)|striptags|replace("\n", " ")|replace("\r", " ")) %}{{ listing_summary|truncate(160, True, "...") }}{% endblock %}
+{% block og_description %}{{ self.meta_description() }}{% endblock %}
+
 {% block content %}
 
 <div class="container py-4 page-car-details">

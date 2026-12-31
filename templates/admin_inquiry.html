@@ -73,8 +73,8 @@
 
                         {% if inquiry.car %}
 
-                            {{ inquiry.car.brand }}
-                            {{ inquiry.car.model }}
+                            {{ inquiry.car.brand|lower }}
+                            {{ inquiry.car.model|lower }}
                             ({{ inquiry.car.year }})
 
                         {% else %}

@@ -11,6 +11,13 @@
     <meta property="og:title" content="{% block og_title %}{{ self.title() }}{% endblock %}">
     <meta property="og:description" content="{% block og_description %}Find quality used cars in Kenya. Browse listings and connect with sellers and dealerships on Carvion Motors.{% endblock %}">
     <meta property="og:url" content="https://carvionmotors.co.ke{{ request.path }}">
+    <meta property="og:image" content="{% block og_image %}https://carvionmotors.co.ke/static/images/carvion-social-share.png{% endblock %}">
+    <meta property="og:image:secure_url" content="{{ self.og_image() }}">
+    <meta property="og:image:alt" content="{% block og_image_alt %}Carvion Motors — find cars for sale across Kenya{% endblock %}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{{ self.og_image() }}">
+    <meta name="twitter:title" content="{{ self.og_title() }}">
+    <meta name="twitter:description" content="{{ self.og_description() }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{% block title %}Carvion Motors{% endblock %}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">

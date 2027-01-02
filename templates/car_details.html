@@ -9,6 +9,8 @@
 
 {% block meta_description %}{% set listing_summary = car.year|string ~ " " ~ (car.brand|lower) ~ " " ~ (car.model|lower) ~ " for sale in " ~ (car.location or "Kenya") ~ " for KSh " ~ "{:,.0f}".format(car.price) ~ ". " ~ (car.description|default("", true)|striptags|replace("\n", " ")|replace("\r", " ")) %}{{ listing_summary|truncate(160, True, "...") }}{% endblock %}
 {% block og_description %}{{ self.meta_description() }}{% endblock %}
+{% block og_image %}{{ car.images[0].filename if car.images else 'https://carvionmotors.co.ke/static/images/carvion-social-share.png' }}{% endblock %}
+{% block og_image_alt %}{{ car.year }} {{ car.brand }} {{ car.model }} for sale on Carvion Motors{% endblock %}
 
 {% block content %}
 
